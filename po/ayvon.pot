@@ -1,0 +1,347 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ayvon\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+msgid "Now playing"
+msgstr ""
+
+msgid "Music"
+msgstr ""
+
+msgid "Shelf"
+msgstr ""
+
+msgid "Files"
+msgstr ""
+
+msgid "Timer"
+msgstr ""
+
+msgid "Weather"
+msgstr ""
+
+msgid "Calendar"
+msgstr ""
+
+msgid "System status"
+msgstr ""
+
+msgid "Notch"
+msgstr ""
+
+msgid "Close the notch"
+msgstr ""
+
+msgid "CPU"
+msgstr ""
+
+msgid "RAM"
+msgstr ""
+
+msgid "%d min"
+msgstr ""
+
+msgid "now"
+msgstr ""
+
+msgid "Timer finished: %d min"
+msgstr ""
+
+msgid "Focus timer finished"
+msgstr ""
+
+msgid "Add files to the shelf"
+msgstr ""
+
+msgid "Could not open the file chooser: %s"
+msgstr ""
+
+msgid "Choose files"
+msgstr ""
+
+msgid "Make PDF"
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Remove from the shelf"
+msgstr ""
+
+msgid "Add files"
+msgstr ""
+
+msgid "Release to put them on the shelf"
+msgstr ""
+
+msgid "Drop files here"
+msgstr ""
+
+msgid "Working…"
+msgstr ""
+
+msgid "%s is ready"
+msgstr ""
+
+msgid "Could not make the PDF"
+msgstr ""
+
+msgid "Nothing is playing"
+msgstr ""
+
+msgid "Start music in a browser or a media player"
+msgstr ""
+
+msgid "Open the player"
+msgstr ""
+
+msgid "Repeat"
+msgstr ""
+
+msgid "Previous"
+msgstr ""
+
+msgid "Play / Pause"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "Mute / Unmute"
+msgstr ""
+
+msgid "live"
+msgstr ""
+
+msgid "Today"
+msgstr ""
+
+msgid "Tomorrow"
+msgstr ""
+
+msgid "%s, all day"
+msgstr ""
+
+msgid "Untitled event"
+msgstr ""
+
+msgid "Open Calendar"
+msgstr ""
+
+msgid "Now"
+msgstr ""
+
+msgid "Up next"
+msgstr ""
+
+msgid "%B %-d"
+msgstr ""
+
+msgid "No events in the coming days"
+msgstr ""
+
+msgid "This computer"
+msgstr ""
+
+msgid "Processor"
+msgstr ""
+
+msgid "Memory"
+msgstr ""
+
+msgid "Temperature"
+msgstr ""
+
+msgid "Battery"
+msgstr ""
+
+msgid "Free space"
+msgstr ""
+
+msgid "Focus timer"
+msgstr ""
+
+msgid "Reset"
+msgstr ""
+
+msgid "Pause"
+msgstr ""
+
+msgid "Resume"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Weather is turned off in the settings"
+msgstr ""
+
+msgid "Choose your city in the extension settings"
+msgstr ""
+
+msgid "Loading…"
+msgstr ""
+
+msgid "Could not load the weather"
+msgstr ""
+
+msgid "Feels like %s"
+msgstr ""
+
+msgid "Humidity %d%%  ·  Wind %s"
+msgstr ""
+
+msgid "Air quality %d: %s"
+msgstr ""
+
+msgid "Clear"
+msgstr ""
+
+msgid "Mostly clear"
+msgstr ""
+
+msgid "Partly cloudy"
+msgstr ""
+
+msgid "Overcast"
+msgstr ""
+
+msgid "Fog"
+msgstr ""
+
+msgid "Freezing fog"
+msgstr ""
+
+msgid "Drizzle"
+msgstr ""
+
+msgid "Freezing rain"
+msgstr ""
+
+msgid "Light rain"
+msgstr ""
+
+msgid "Rain"
+msgstr ""
+
+msgid "Heavy rain"
+msgstr ""
+
+msgid "Light snow"
+msgstr ""
+
+msgid "Snow"
+msgstr ""
+
+msgid "Heavy snow"
+msgstr ""
+
+msgid "Snow grains"
+msgstr ""
+
+msgid "Showers"
+msgstr ""
+
+msgid "Heavy showers"
+msgstr ""
+
+msgid "Thunderstorm"
+msgstr ""
+
+msgid "Thunderstorm with hail"
+msgstr ""
+
+msgid "Heavy thunderstorm"
+msgstr ""
+
+msgid "good"
+msgstr ""
+
+msgid "moderate"
+msgstr ""
+
+msgid "poor"
+msgstr ""
+
+msgid "unhealthy"
+msgstr ""
+
+msgid "very unhealthy"
+msgstr ""
+
+msgid "hazardous"
+msgstr ""
+
+msgid "General"
+msgstr ""
+
+msgid "Move the clock to the left"
+msgstr ""
+
+msgid "It returns to the centre when this or the extension is turned off"
+msgstr ""
+
+msgid "Open on hover"
+msgstr ""
+
+msgid "Otherwise the notch opens with a click"
+msgstr ""
+
+msgid "The approximate location of the city is sent to Open-Meteo.com"
+msgstr ""
+
+msgid "Show the weather"
+msgstr ""
+
+msgid "Keyboard shortcut"
+msgstr ""
+
+msgid "Off"
+msgstr ""
+
+msgid "Press the new shortcut"
+msgstr ""
+
+msgid "Backspace turns the shortcut off"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "City"
+msgstr ""
+
+msgid "Same as in GNOME Weather"
+msgstr ""
+
+msgid "Search for a city"
+msgstr ""
+
+msgid "Temperature unit"
+msgstr ""
+
+msgid "Automatic"
+msgstr ""
+
+msgid "%d file added to the shelf"
+msgid_plural "%d files added to the shelf"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d file copied"
+msgid_plural "%d files copied"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d minute is up. Take a short break."
+msgid_plural "%d minutes are up. Take a short break."
+msgstr[0] ""
+msgstr[1] ""

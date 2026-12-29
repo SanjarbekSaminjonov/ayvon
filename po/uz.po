@@ -1,0 +1,344 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ayvon\n"
+"Language: uz\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Now playing"
+msgstr "Hozir chalinmoqda"
+
+msgid "Music"
+msgstr "Musiqa"
+
+msgid "Shelf"
+msgstr "Javon"
+
+msgid "Files"
+msgstr "Fayllar"
+
+msgid "Timer"
+msgstr "Taymer"
+
+msgid "Weather"
+msgstr "Ob-havo"
+
+msgid "Calendar"
+msgstr "Taqvim"
+
+msgid "System status"
+msgstr "Tizim holati"
+
+msgid "Notch"
+msgstr "Notch"
+
+msgid "Close the notch"
+msgstr "Notch'ni yopish"
+
+msgid "CPU"
+msgstr "CPU"
+
+msgid "RAM"
+msgstr "RAM"
+
+msgid "%d min"
+msgstr "%d daq"
+
+msgid "now"
+msgstr "hozir"
+
+msgid "Timer finished: %d min"
+msgstr "Taymer tugadi: %d daqiqa"
+
+msgid "Focus timer finished"
+msgstr "Fokus taymeri tugadi"
+
+msgid "Add files to the shelf"
+msgstr "Javonga fayl qo'shish"
+
+msgid "Could not open the file chooser: %s"
+msgstr "Oyna ochilmadi: %s"
+
+msgid "Choose files"
+msgstr "Fayl tanlash"
+
+msgid "Make PDF"
+msgstr "PDF qilish"
+
+msgid "Open"
+msgstr "Ochish"
+
+msgid "Copy"
+msgstr "Nusxalash"
+
+msgid "Remove from the shelf"
+msgstr "Javondan olish"
+
+msgid "Add files"
+msgstr "Fayl qo'shish"
+
+msgid "Release to put them on the shelf"
+msgstr "Qo'yib yuboring, javonga tushadi"
+
+msgid "Drop files here"
+msgstr "Fayllarni shu yerga tashlang"
+
+msgid "Working…"
+msgstr "Tayyorlanmoqda…"
+
+msgid "%s is ready"
+msgstr "%s tayyor"
+
+msgid "Could not make the PDF"
+msgstr "PDF qilib bo'lmadi"
+
+msgid "Nothing is playing"
+msgstr "Hozir hech narsa chalinmayapti"
+
+msgid "Start music in a browser or a media player"
+msgstr "Brauzer yoki pleyerda musiqa yoqing"
+
+msgid "Open the player"
+msgstr "Pleyerni ochish"
+
+msgid "Repeat"
+msgstr "Takrorlash"
+
+msgid "Previous"
+msgstr "Oldingi"
+
+msgid "Play / Pause"
+msgstr "Ijro / pauza"
+
+msgid "Next"
+msgstr "Keyingi"
+
+msgid "Mute / Unmute"
+msgstr "Ovozni o'chirish/yoqish"
+
+msgid "live"
+msgstr "jonli"
+
+msgid "Today"
+msgstr "Bugun"
+
+msgid "Tomorrow"
+msgstr "Ertaga"
+
+msgid "%s, all day"
+msgstr "%s, kun bo'yi"
+
+msgid "Untitled event"
+msgstr "Nomsiz tadbir"
+
+msgid "Open Calendar"
+msgstr "Taqvimni ochish"
+
+msgid "Now"
+msgstr "Hozir"
+
+msgid "Up next"
+msgstr "Navbatdagi"
+
+msgid "%B %-d"
+msgstr "%-d-%B"
+
+msgid "No events in the coming days"
+msgstr "Yaqin kunlarda tadbir yo'q"
+
+msgid "This computer"
+msgstr "Kompyuterim"
+
+msgid "Processor"
+msgstr "Protsessor"
+
+msgid "Memory"
+msgstr "Xotira"
+
+msgid "Temperature"
+msgstr "Harorat"
+
+msgid "Battery"
+msgstr "Batareya"
+
+msgid "Free space"
+msgstr "Bo'sh joy"
+
+msgid "Focus timer"
+msgstr "Fokus taymeri"
+
+msgid "Reset"
+msgstr "Boshidan"
+
+msgid "Pause"
+msgstr "Pauza"
+
+msgid "Resume"
+msgstr "Davom etish"
+
+msgid "Start"
+msgstr "Boshlash"
+
+msgid "Weather is turned off in the settings"
+msgstr "Ob-havo sozlamalarda o'chirilgan"
+
+msgid "Choose your city in the extension settings"
+msgstr "Kengaytma sozlamalarida shahringizni tanlang"
+
+msgid "Loading…"
+msgstr "Yuklanmoqda…"
+
+msgid "Could not load the weather"
+msgstr "Ob-havo yuklanmadi"
+
+msgid "Feels like %s"
+msgstr "Seziladi %s"
+
+msgid "Humidity %d%%  ·  Wind %s"
+msgstr "Namlik %d%%  ·  Shamol %s"
+
+msgid "Air quality %d: %s"
+msgstr "Havo sifati %d: %s"
+
+msgid "Clear"
+msgstr "Ochiq havo"
+
+msgid "Mostly clear"
+msgstr "Asosan ochiq"
+
+msgid "Partly cloudy"
+msgstr "Biroz bulutli"
+
+msgid "Overcast"
+msgstr "Bulutli"
+
+msgid "Fog"
+msgstr "Tuman"
+
+msgid "Freezing fog"
+msgstr "Qirovli tuman"
+
+msgid "Drizzle"
+msgstr "Mayda yomg'ir"
+
+msgid "Freezing rain"
+msgstr "Muzli yomg'ir"
+
+msgid "Light rain"
+msgstr "Yengil yomg'ir"
+
+msgid "Rain"
+msgstr "Yomg'ir"
+
+msgid "Heavy rain"
+msgstr "Kuchli yomg'ir"
+
+msgid "Light snow"
+msgstr "Yengil qor"
+
+msgid "Snow"
+msgstr "Qor"
+
+msgid "Heavy snow"
+msgstr "Kuchli qor"
+
+msgid "Snow grains"
+msgstr "Mayda qor"
+
+msgid "Showers"
+msgstr "Jala"
+
+msgid "Heavy showers"
+msgstr "Kuchli jala"
+
+msgid "Thunderstorm"
+msgstr "Momaqaldiroq"
+
+msgid "Thunderstorm with hail"
+msgstr "Momaqaldiroq, do'l"
+
+msgid "Heavy thunderstorm"
+msgstr "Kuchli momaqaldiroq"
+
+msgid "good"
+msgstr "yaxshi"
+
+msgid "moderate"
+msgstr "o'rtacha"
+
+msgid "poor"
+msgstr "biroz zararli"
+
+msgid "unhealthy"
+msgstr "zararli"
+
+msgid "very unhealthy"
+msgstr "juda zararli"
+
+msgid "hazardous"
+msgstr "xavfli"
+
+msgid "General"
+msgstr "Umumiy"
+
+msgid "Move the clock to the left"
+msgstr "Soatni chapga ko'chirish"
+
+msgid "It returns to the centre when this or the extension is turned off"
+msgstr "Bu yoki kengaytmaning o'zi o'chirilsa, soat o'rtaga qaytadi"
+
+msgid "Open on hover"
+msgstr "Sichqoncha borganda ochilsin"
+
+msgid "Otherwise the notch opens with a click"
+msgstr "Aks holda notch bosilganda ochiladi"
+
+msgid "The approximate location of the city is sent to Open-Meteo.com"
+msgstr "Shaharning taxminiy joyi Open-Meteo.com saytiga yuboriladi"
+
+msgid "Show the weather"
+msgstr "Ob-havoni ko'rsatish"
+
+msgid "Keyboard shortcut"
+msgstr "Tugmalar birikmasi"
+
+msgid "Off"
+msgstr "O'chirilgan"
+
+msgid "Press the new shortcut"
+msgstr "Yangi tugmalarni bosing"
+
+msgid "Backspace turns the shortcut off"
+msgstr "Backspace birikmani o'chiradi"
+
+msgid "Cancel"
+msgstr "Bekor qilish"
+
+msgid "City"
+msgstr "Shahar"
+
+msgid "Same as in GNOME Weather"
+msgstr "GNOME Weather dagi shahar"
+
+msgid "Search for a city"
+msgstr "Shahar qidirish"
+
+msgid "Temperature unit"
+msgstr "Harorat birligi"
+
+msgid "Automatic"
+msgstr "Avtomatik"
+
+msgid "%d file added to the shelf"
+msgid_plural "%d files added to the shelf"
+msgstr[0] "Javonga %d ta fayl qo'shildi"
+
+msgid "%d file copied"
+msgid_plural "%d files copied"
+msgstr[0] "%d ta fayl nusxalandi"
+
+msgid "%d minute is up. Take a short break."
+msgid_plural "%d minutes are up. Take a short break."
+msgstr[0] "%d daqiqa o'tdi. Biroz dam oling."
