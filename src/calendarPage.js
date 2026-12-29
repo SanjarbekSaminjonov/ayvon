@@ -1,4 +1,3 @@
-import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import Shell from 'gi://Shell';
@@ -10,7 +9,7 @@ import {
 } from 'resource:///org/gnome/shell/misc/dateUtils.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {ACCENT, CENTER, column, icon, label, pillButton, row} from './ui.js';
+import {CENTER, column, icon, label, makeVertical, pillButton, row} from './ui.js';
 
 const DAY = 86400e3;
 const AHEAD_DAYS = 7;
@@ -58,10 +57,10 @@ class AyvonCalendarPage extends St.BoxLayout {
     _init({close}) {
         super._init({
             style_class: 'ayvon-page',
-            orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
             y_expand: true,
         });
+        makeVertical(this);
         this._index = 0;
         this._source = eventSource();
 
@@ -69,7 +68,7 @@ class AyvonCalendarPage extends St.BoxLayout {
         this.add_child(this._heading);
 
         const middle = row('ayvon-event', {x_align: CENTER, y_expand: true, y_align: CENTER});
-        middle.add_child(icon('x-office-calendar-symbolic', 40, {style: `color: ${ACCENT};`}));
+        middle.add_child(icon('x-office-calendar-symbolic', 40, {style_class: 'ayvon-accent'}));
         const text = column('ayvon-event-text', {y_align: CENTER});
         this._summary = label('', 'ayvon-song');
         this._summary.clutter_text.ellipsize = Pango.EllipsizeMode.END;

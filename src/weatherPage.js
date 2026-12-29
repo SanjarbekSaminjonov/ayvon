@@ -7,7 +7,7 @@ import {
     formatDateWithCFormatString as formatDate, formatTime as formatClock,
 } from 'resource:///org/gnome/shell/misc/dateUtils.js';
 
-import {ACCENT, CENTER, column, icon, label, row} from './ui.js';
+import {CENTER, column, icon, label, row} from './ui.js';
 import {degrees, describeAir, describeCode} from './weather.js';
 
 const RAIN_FROM = 20; // percent; lower chances are hidden unless the code itself means rain
@@ -23,14 +23,14 @@ class AyvonWeatherPage extends St.Widget {
         this._weather = weather;
 
         this._empty = column('ayvon-empty', {x_align: CENTER, y_align: CENTER});
-        this._empty.add_child(icon('weather-few-clouds-symbolic', 34, {x_align: CENTER, style: `color: ${ACCENT};`}));
+        this._empty.add_child(icon('weather-few-clouds-symbolic', 34, {x_align: CENTER, style_class: 'ayvon-accent'}));
         this._emptyText = label('', 'ayvon-title', {x_align: CENTER});
         this._empty.add_child(this._emptyText);
         this.add_child(this._empty);
 
         this._box = column('ayvon-page ayvon-weather', {x_expand: true, y_expand: true});
         const top = row('ayvon-weather-top', {x_expand: true});
-        this._icon = icon('', 50, {style: `color: ${ACCENT};`});
+        this._icon = icon('', 50, {style_class: 'ayvon-accent'});
         this._temperature = label('', 'ayvon-weather-now');
         const text = column('ayvon-event-text', {x_expand: true, y_align: CENTER});
         this._summary = label('', 'ayvon-title');

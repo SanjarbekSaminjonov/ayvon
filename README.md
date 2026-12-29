@@ -32,7 +32,7 @@ settings.
 
 ## Installing
 
-Requires GNOME Shell 50, the only version it has been tested with.
+Requires GNOME Shell 46 (Ubuntu 24.04) or 50 (Ubuntu 26.04).
 
 1. Download the `.zip` file from the
    [latest release](https://github.com/SanjarbekSaminjonov/ayvon/releases/latest).
@@ -49,6 +49,17 @@ Requires GNOME Shell 50, the only version it has been tested with.
    ```
 
 To build the `.zip` yourself, run `python3 build.py`; it ends up in `dist/`.
+
+## Releasing
+
+Raise `version-name` in `metadata.json`, commit it, then push a matching tag:
+
+```sh
+git tag -a v1.2.0 -m "Ayvon 1.2.0"
+git push origin main v1.2.0
+```
+
+GitHub Actions builds the `.zip` and publishes the release.
 
 ## Translations
 

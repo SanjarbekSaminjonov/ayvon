@@ -17,7 +17,7 @@ import {StatsPage} from './statsPage.js';
 import {TimerPage} from './timerPage.js';
 import {WeatherPage} from './weatherPage.js';
 import {CpuMeter, memory, Sensors} from './sensors.js';
-import {ACCENT, Bars, CENTER, Cover, column, formatTime, icon, iconButton, label, row} from './ui.js';
+import {Bars, CENTER, Cover, column, formatTime, icon, iconButton, label, row, themedIcon} from './ui.js';
 import {degrees, describeCode} from './weather.js';
 
 const WIDTH = 540;
@@ -52,7 +52,7 @@ function ear(left) {
     area.connect('repaint', () => {
         const cr = area.get_context();
         const [w, h] = area.get_surface_size();
-        cr.setSourceRGBA(0, 0, 0, 1);
+        cr.setSourceColor(area.get_theme_node().get_foreground_color());
         if (left) {
             cr.moveTo(0, 0);
             cr.arc(0, h, w, -Math.PI / 2, 0);
@@ -105,9 +105,10 @@ class AyvonNotch extends St.Widget {
             accessible_name: _('Notch'),
             layout_manager: new Clutter.BinLayout(),
         });
-        strip.add_child(ear(true));
+        this._ears = [ear(true), ear(false)];
+        strip.add_child(this._ears[0]);
         strip.add_child(this._body);
-        strip.add_child(ear(false));
+        strip.add_child(this._ears[1]);
 
         // The contents keep their size, the body only reveals more or less of them
         this._clip = new St.Widget({
@@ -163,6 +164,11 @@ class AyvonNotch extends St.Widget {
             },
         });
 
+        settings.connectObject(
+            'changed::transparency', () => this._syncBackground(),
+            'changed::move-clock', () => this._syncBackground(), this);
+        this._syncBackground();
+
         global.focus_manager.add_group(this);
         Main.layoutManager.addChrome(this, {trackFullscreen: true});
         Main.layoutManager.connectObject('monitors-changed', () => this._place(), this);
@@ -193,7 +199,7 @@ class AyvonNotch extends St.Widget {
         // Weather and system status are stacked, so the notch keeps its width when they swap
         this._liveIdle = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
         this._liveWeather = row('ayvon-live-stat', {x_expand: true, x_align: CENTER});
-        this._liveWeatherIcon = icon('', 17, {style: `color: ${ACCENT};`});
+        this._liveWeatherIcon = icon('', 17, {style_class: 'ayvon-accent'});
         this._liveWeatherValue = label('', 'ayvon-live-text');
         this._liveWeatherText = label('', 'ayvon-live-name');
         for (const actor of [this._liveWeatherIcon, this._liveWeatherValue, this._liveWeatherText])
@@ -286,6 +292,18 @@ class AyvonNotch extends St.Widget {
     }
 
     // --- Position and size -------------------------------------------------
+
+    _syncBackground() {
+        // While the clock is kept in the centre, it must not show through the notch
+        const transparency = this._settings.get_boolean('move-clock')
+            ? this._settings.get_int('transparency') : 0;
+        const color = `rgba(0, 0, 0, ${(1 - transparency / 100).toFixed(2)})`;
+        this._body.style = `background-color: ${color};`;
+        for (const area of this._ears) {
+            area.style = `color: ${color};`;
+            area.queue_repaint();
+        }
+    }
 
     _place() {
         const monitor = Main.layoutManager.primaryMonitor;
@@ -416,11 +434,11 @@ class AyvonNotch extends St.Widget {
         this._liveText.x_expand = kind === 'timer';
         this._liveIcon.visible = !music && !!iconKind;
         if (iconKind) {
-            this._liveIcon.icon_name = {
+            this._liveIcon.gicon = themedIcon({
                 calendar: 'x-office-calendar-symbolic',
                 timer: 'timer-symbolic',
                 files: 'folder-symbolic',
-            }[iconKind];
+            }[iconKind]);
         }
 
         this._fitLive([kind, title, iconKind, text.length, kind === 'idle' ? sky : ''].join('|'));
@@ -525,7 +543,7 @@ class AyvonNotch extends St.Widget {
 
     /** Grows for a moment to show a short message. */
     peek(iconName, text) {
-        this._peekIcon.icon_name = iconName;
+        this._peekIcon.gicon = themedIcon(iconName);
         this._peekText.text = text;
         if (this._open)
             return;
@@ -553,7 +571,7 @@ class AyvonNotch extends St.Widget {
         this.peek('timer-symbolic', _('Timer finished: %d min').format(minutes));
         global.display.get_sound_player().play_from_theme('complete', _('Focus timer finished'), null);
         this._source?.destroy();
-        const source = this._source = new MessageTray.Source({title: 'Ayvon', iconName: 'timer-symbolic'});
+        const source = this._source = new MessageTray.Source({title: 'Ayvon', icon: themedIcon('timer-symbolic')});
         source.connect('destroy', () => (this._source = null));
         Main.messageTray.add(source);
         source.addNotification(new MessageTray.Notification({
@@ -698,6 +716,7 @@ class AyvonNotch extends St.Widget {
         global.focus_manager.remove_group(this);
         this._drops.destroy();
         this._ids.forEach(([source, id]) => source.disconnect(id));
+        this._settings.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
         Main.layoutManager.panelBox.disconnectObject(this);
     }

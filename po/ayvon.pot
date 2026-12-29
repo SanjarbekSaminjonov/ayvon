@@ -331,6 +331,12 @@ msgstr ""
 msgid "Automatic"
 msgstr ""
 
+msgid "Transparency"
+msgstr ""
+
+msgid "Available when the clock is on the left"
+msgstr ""
+
 msgid "%d file added to the shelf"
 msgid_plural "%d files added to the shelf"
 msgstr[0] ""

@@ -8,7 +8,7 @@ import St from 'gi://St';
 import {gettext as _, ngettext} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {fileName} from './store.js';
-import {ACCENT, CENTER, column, icon, iconButton, label, pillButton, row, setEnabled} from './ui.js';
+import {CENTER, column, icon, iconButton, label, pillButton, row, setEnabled, setStyleClass} from './ui.js';
 
 const THUMB = 58;
 
@@ -74,7 +74,7 @@ class AyvonFilesPage extends St.Widget {
 
         this._empty = column('ayvon-drop', {x_expand: true, y_expand: true});
         const inner = column('ayvon-empty', {x_align: CENTER, y_align: CENTER, x_expand: true, y_expand: true});
-        inner.add_child(icon('folder-download-symbolic', 34, {x_align: CENTER, style: `color: ${ACCENT};`}));
+        inner.add_child(icon('folder-download-symbolic', 34, {x_align: CENTER, style_class: 'ayvon-accent'}));
         this._hint = label('', 'ayvon-title', {x_align: CENTER});
         inner.add_child(this._hint);
         this._chooseButton = new St.Button({
@@ -141,12 +141,8 @@ class AyvonFilesPage extends St.Widget {
     setDropHint(active) {
         this._hint.text = active ? _('Release to put them on the shelf') : _('Drop files here');
         this._chooseButton.visible = !active;
-        for (const actor of [this._empty, this._scroll]) {
-            if (active)
-                actor.add_style_class_name('ayvon-drop-active');
-            else
-                actor.remove_style_class_name('ayvon-drop-active');
-        }
+        for (const actor of [this._empty, this._scroll])
+            setStyleClass(actor, 'ayvon-drop-active', active);
     }
 
     /** Selected tiles, or all of them when nothing is selected. */

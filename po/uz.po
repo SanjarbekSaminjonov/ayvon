@@ -331,6 +331,12 @@ msgstr "Harorat birligi"
 msgid "Automatic"
 msgstr "Avtomatik"
 
+msgid "Transparency"
+msgstr "Shaffoflik"
+
+msgid "Available when the clock is on the left"
+msgstr "Soat chapda bo'lganda ishlaydi"
+
 msgid "%d file added to the shelf"
 msgid_plural "%d files added to the shelf"
 msgstr[0] "Javonga %d ta fayl qo'shildi"

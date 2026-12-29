@@ -8,7 +8,7 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 import {Slider} from 'resource:///org/gnome/shell/ui/slider.js';
 import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
 
-import {ACCENT, Bars, CENTER, Cover, column, formatTime, icon, iconButton, label, row, setEnabled} from './ui.js';
+import {Bars, CENTER, Cover, column, formatTime, icon, iconButton, label, row, setEnabled, setStyleClass} from './ui.js';
 
 const BAR_HEIGHTS = [10, 22, 34, 20, 40, 28, 44, 24, 36, 16, 30, 20, 26, 12];
 
@@ -23,7 +23,7 @@ class AyvonMusicPage extends St.Widget {
         this._dragging = false;
 
         this._empty = column('ayvon-empty', {x_align: CENTER, y_align: CENTER});
-        this._empty.add_child(icon('music-note-symbolic', 34, {x_align: CENTER, style: `color: ${ACCENT};`}));
+        this._empty.add_child(icon('music-note-symbolic', 34, {x_align: CENTER, style_class: 'ayvon-accent'}));
         this._empty.add_child(label(_('Nothing is playing'), 'ayvon-title', {x_align: CENTER}));
         this._empty.add_child(label(_('Start music in a browser or a media player'), 'ayvon-dim', {x_align: CENTER}));
         this.add_child(this._empty);
@@ -118,8 +118,7 @@ class AyvonMusicPage extends St.Widget {
             setEnabled(this._prev, player.canPrevious);
             setEnabled(this._next, player.canNext);
             setEnabled(this._loop, player.loop !== null);
-            this._loop.child.style = player.loop && player.loop !== 'None'
-                ? `color: ${ACCENT};` : null;
+            setStyleClass(this._loop.child, 'ayvon-accent', player.loop && player.loop !== 'None');
             this._slider.reactive = player.canSeek;
         }
         this._syncPolling();
@@ -187,7 +186,7 @@ class AyvonMusicPage extends St.Widget {
         const muted = this._sink?.is_muted ?? false;
         this._mute.child.icon_name = muted
             ? 'audio-volume-muted-symbolic' : 'audio-volume-high-symbolic';
-        this._mute.child.style = muted ? `color: ${ACCENT};` : null;
+        setStyleClass(this._mute.child, 'ayvon-accent', muted);
         setEnabled(this._mute, !!this._sink);
     }
 

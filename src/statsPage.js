@@ -1,4 +1,3 @@
-import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
@@ -7,7 +6,7 @@ import St from 'gi://St';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {CpuMeter, memory, read, Sensors} from './sensors.js';
-import {CENTER, column, label, row} from './ui.js';
+import {CENTER, column, label, makeVertical, row} from './ui.js';
 
 const INTERVAL = 1500;
 const HISTORY = 60;
@@ -23,10 +22,10 @@ class AyvonStatsPage extends St.BoxLayout {
     _init() {
         super._init({
             style_class: 'ayvon-page',
-            orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
             y_expand: true,
         });
+        makeVertical(this);
         this._sensors = new Sensors();
         this._meter = new CpuMeter();
         this._history = [];

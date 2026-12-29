@@ -13,6 +13,12 @@
       <default>true</default>
       <summary>Move the clock to the left side of the top bar</summary>
     </key>
+    <key name="transparency" type="i">
+      <range min="0" max="50"/>
+      <default>18</default>
+      <summary>Transparency of the background, in percent</summary>
+      <description>The background stays solid while the clock is kept in the centre.</description>
+    </key>
     <key name="show-weather" type="b">
       <default>true</default>
       <summary>Show the weather</summary>

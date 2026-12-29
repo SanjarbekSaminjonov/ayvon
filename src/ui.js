@@ -1,11 +1,9 @@
 import Cairo from 'cairo';
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
-
-// Lightened so that every system accent stays readable on black
-export const ACCENT = 'st-lighten(-st-accent-color, 15%)';
 
 export const CENTER = Clutter.ActorAlign.CENTER;
 
@@ -21,8 +19,24 @@ export function label(text, styleClass, params = {}) {
     return new St.Label({text, style_class: styleClass, y_align: CENTER, ...params});
 }
 
+// Only the Yaru theme of Ubuntu has these icons, other themes show the similar one
+const SIMILAR_ICONS = {
+    'music-note-symbolic': 'audio-x-generic-symbolic',
+    'timer-symbolic': 'alarm-symbolic',
+    'utilities-system-monitor-symbolic': 'power-profile-performance-symbolic',
+};
+
+export function themedIcon(name) {
+    return Gio.ThemedIcon.new_from_names([name, SIMILAR_ICONS[name]].filter(Boolean));
+}
+
 export function icon(name, size, params = {}) {
-    return new St.Icon({icon_name: name, icon_size: size, y_align: CENTER, ...params});
+    return new St.Icon({
+        gicon: name ? themedIcon(name) : null,
+        icon_size: size,
+        y_align: CENTER,
+        ...params,
+    });
 }
 
 export function row(styleClass, params = {}) {
@@ -30,11 +44,13 @@ export function row(styleClass, params = {}) {
 }
 
 export function column(styleClass, params = {}) {
-    return new St.BoxLayout({
-        style_class: styleClass,
-        orientation: Clutter.Orientation.VERTICAL,
-        ...params,
-    });
+    return makeVertical(new St.BoxLayout({style_class: styleClass, ...params}));
+}
+
+/** St.BoxLayout itself has no `orientation` before GNOME 48, but its layout manager does. */
+export function makeVertical(box) {
+    box.layout_manager.orientation = Clutter.Orientation.VERTICAL;
+    return box;
 }
 
 export function iconButton(iconName, size, accessibleName, onClick, styleClass = 'ayvon-icon-button') {
@@ -61,6 +77,14 @@ export function pillButton(text, onClick) {
     });
     button.connect('clicked', onClick);
     return button;
+}
+
+/** Adds or removes a style class. */
+export function setStyleClass(actor, name, active) {
+    if (active)
+        actor.add_style_class_name(name);
+    else
+        actor.remove_style_class_name(name);
 }
 
 export function setEnabled(actor, enabled) {

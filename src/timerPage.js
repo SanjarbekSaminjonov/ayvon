@@ -1,20 +1,19 @@
 import GObject from 'gi://GObject';
 import St from 'gi://St';
-import Clutter from 'gi://Clutter';
 
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {CENTER, formatTime, iconButton, label, pillButton, row, setEnabled} from './ui.js';
+import {CENTER, formatTime, iconButton, label, makeVertical, pillButton, row, setEnabled} from './ui.js';
 
 export const TimerPage = GObject.registerClass(
 class AyvonTimerPage extends St.BoxLayout {
     _init({timer}) {
         super._init({
             style_class: 'ayvon-page',
-            orientation: Clutter.Orientation.VERTICAL,
             x_expand: true,
             y_expand: true,
         });
+        makeVertical(this);
         this._timer = timer;
         this.add_child(label(_('Focus timer'), 'ayvon-title', {x_align: CENTER}));
 

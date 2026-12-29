@@ -42,6 +42,7 @@ export default class AyvonPreferences extends ExtensionPreferences {
         general.add(this._switchRow(settings, 'open-on-hover', _('Open on hover'),
             _('Otherwise the notch opens with a click')));
         general.add(this._shortcutRow(settings, window));
+        general.add(this._transparencyRow(settings));
         page.add(general);
 
         const weather = new Adw.PreferencesGroup({
@@ -62,9 +63,29 @@ export default class AyvonPreferences extends ExtensionPreferences {
         return row;
     }
 
+    _transparencyRow(settings) {
+        const row = new Adw.ActionRow({
+            title: _('Transparency'),
+            subtitle: _('Available when the clock is on the left'),
+        });
+        const scale = new Gtk.Scale({
+            adjustment: new Gtk.Adjustment({upper: 50, step_increment: 1, page_increment: 5}),
+            digits: 0,
+            draw_value: true,
+            value_pos: Gtk.PositionType.LEFT,
+            width_request: 220,
+            valign: Gtk.Align.CENTER,
+        });
+        scale.set_format_value_func((_scale, value) => `${value}%`);
+        settings.bind('transparency', scale.adjustment, 'value', Gio.SettingsBindFlags.DEFAULT);
+        settings.bind('move-clock', row, 'sensitive', Gio.SettingsBindFlags.GET);
+        row.add_suffix(scale);
+        return row;
+    }
+
     _shortcutRow(settings, window) {
         const row = new Adw.ActionRow({title: _('Keyboard shortcut'), activatable: true});
-        const label = new Adw.ShortcutLabel({valign: Gtk.Align.CENTER, disabled_text: _('Off')});
+        const label = new Gtk.ShortcutLabel({valign: Gtk.Align.CENTER, disabled_text: _('Off')});
         const sync = () => (label.accelerator = settings.get_strv('toggle-notch')[0] ?? '');
         settings.connect('changed::toggle-notch', sync);
         sync();
