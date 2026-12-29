@@ -62,12 +62,61 @@ To build the `.zip` yourself, run `python3 build.py`; it ends up in `dist/`.
 
 ## Updating
 
-From version 1.2.0 on, Ayvon installs new releases from GitHub by itself, without logging
-out. It checks that the download has the checksum given by GitHub and supports your GNOME
-Shell. Turn off *Update automatically* in the settings to do it by hand: install the new
-`.zip` as above, then turn the extension off and on.
+To see which version is installed:
 
-Going from 1.0.0 or 1.1.0 to a newer version still needs one log out.
+```sh
+grep version-name ~/.local/share/gnome-shell/extensions/ayvon@sanjarbeksaminjonov.github.io/metadata.json
+```
+
+After an update without logging out, GNOME Shell itself (`gnome-extensions info`, Extension
+Manager) shows the old number until you next log in, but the new version is running.
+
+### Automatically (1.2.0 and later)
+
+Nothing to do: once a day Ayvon looks for a new release on GitHub, installs it and starts it
+right away, without logging out. It first checks that the release supports your GNOME Shell
+and that the download has the checksum given by GitHub.
+
+To look for a new version now, turn *Update automatically* off and on again in the settings.
+
+### By hand (1.2.0 and later)
+
+Download the new `.zip`, then install it and turn the extension off and on. Without the
+pause in between, GNOME Shell sometimes leaves it off.
+
+```sh
+gnome-extensions install --force ayvon@sanjarbeksaminjonov.github.io.shell-extension.zip
+gnome-extensions disable ayvon@sanjarbeksaminjonov.github.io
+sleep 1
+gnome-extensions enable ayvon@sanjarbeksaminjonov.github.io
+```
+
+### From 1.0.0 or 1.1.0
+
+These versions cannot update themselves, and GNOME Shell keeps their code in memory until you
+log out, even if you remove the extension first. Install the new `.zip`:
+
+```sh
+gnome-extensions install --force ayvon@sanjarbeksaminjonov.github.io.shell-extension.zip
+```
+
+Then do one of these, only this once:
+
+- **Log out and back in.** This always works.
+- **On X11**, press `Alt`+`F2`, type `r` and press `Enter`. GNOME Shell restarts and your
+  windows stay open. `echo $XDG_SESSION_TYPE` tells whether you are on X11 or Wayland.
+- **On Wayland, without logging out**, copy the loader under a new name:
+
+  ```sh
+  cd ~/.local/share/gnome-shell/extensions/ayvon@sanjarbeksaminjonov.github.io && cp extension.js loader.js
+  ```
+
+  Then press `Alt`+`F2`, type `lg`, press `Enter`, paste this line into the console that
+  opens and press `Enter`. `Esc` closes the console.
+
+  ```js
+  const ext = Main.extensionManager.lookup('ayvon@sanjarbeksaminjonov.github.io'), {default: Ayvon} = await import(`${ext.dir.get_uri()}/loader.js`); ext.stateObj.disable(); ext.stateObj = new Ayvon({...ext.metadata, dir: ext.dir, path: ext.path}); ext.stateObj.restart()
+  ```
 
 ## Releasing
 
