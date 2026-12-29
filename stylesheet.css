@@ -16,7 +16,7 @@
 .ayvon-live-stats { spacing: 14px; }
 .ayvon-live-stat { spacing: 5px; }
 .ayvon-live-name { font-size: 9pt; font-weight: 500; color: rgba(255, 255, 255, 0.5); }
-.ayvon-live-value { font-size: 10pt; font-weight: 600; min-width: 30px; color: #ffffff; font-feature-settings: "tnum"; }
+.ayvon-live-value { font-size: 10pt; font-weight: 600; color: #ffffff; font-feature-settings: "tnum"; }
 .ayvon-live-text { font-size: 10pt; font-weight: 700; font-feature-settings: "tnum"; }
 .ayvon-peek { padding: 0 20px 6px 20px; spacing: 10px; }
 .ayvon-peek-text { font-size: 10.5pt; font-weight: 600; color: #ffffff; }
@@ -106,6 +106,17 @@
 .ayvon-weather { spacing: 4px; padding-top: 4px; }
 .ayvon-weather-top { spacing: 14px; }
 .ayvon-weather-now { font-size: 30pt; font-weight: 600; font-feature-settings: "tnum"; }
+.ayvon-units { spacing: 2px; }
+.ayvon-unit { padding: 1px 7px; border-radius: 9px; font-size: 9pt; font-weight: 600; color: rgba(255, 255, 255, 0.5); transition-duration: 120ms; }
+.ayvon-unit:hover, .ayvon-unit:focus { background-color: rgba(255, 255, 255, 0.14); color: #ffffff; }
+.ayvon-unit-active, .ayvon-unit-active:hover, .ayvon-unit-active:focus {
+  color: #ed7248; color: st-lighten(-st-accent-color, 15%);
+  background-color: rgba(211, 70, 21, 0.3); background-color: st-transparentize(-st-accent-color, 0.7);
+}
+.ayvon-weather-footer { spacing: 8px; }
+.ayvon-city { padding: 2px 9px; border-radius: 12px; font-size: 9.5pt; font-weight: 600; color: rgba(255, 255, 255, 0.85); background-color: rgba(255, 255, 255, 0.08); transition-duration: 120ms; }
+.ayvon-city:hover, .ayvon-city:focus { background-color: rgba(255, 255, 255, 0.18); }
+.ayvon-city-name { spacing: 5px; }
 .ayvon-forecast { spacing: 2px; }
 .ayvon-divider { background-color: rgba(255, 255, 255, 0.14); }
 .ayvon-slot { spacing: 3px; }
@@ -113,3 +124,14 @@
 .ayvon-slot-value { font-size: 10pt; font-weight: 600; font-feature-settings: "tnum"; }
 .ayvon-slot-rain { font-size: 8.5pt; font-weight: 600; color: #ed7248; color: st-lighten(-st-accent-color, 15%); }
 .ayvon-credit { font-size: 8.5pt; color: rgba(255, 255, 255, 0.4); }
+
+/* --- Choosing a city --- */
+.ayvon-entry { height: 36px; padding: 0 14px; border-radius: 18px; border: none; box-shadow: none; font-size: 11pt; color: #ffffff; background-color: rgba(255, 255, 255, 0.10); selection-background-color: rgba(255, 255, 255, 0.3); selected-color: #ffffff; caret-color: #ffffff; }
+.ayvon-entry:hover, .ayvon-entry:focus { background-color: rgba(255, 255, 255, 0.14); }
+.ayvon-entry StLabel.hint-text { color: rgba(255, 255, 255, 0.45); }
+.ayvon-results { spacing: 1px; }
+.ayvon-result { padding: 0 14px; height: 28px; border-radius: 10px; }
+.ayvon-result:hover, .ayvon-result:focus { background-color: rgba(255, 255, 255, 0.12); }
+.ayvon-result-line { spacing: 10px; }
+.ayvon-result-name { font-size: 10.5pt; font-weight: 600; color: #ffffff; }
+.ayvon-result-region { font-size: 9.5pt; color: rgba(255, 255, 255, 0.55); }

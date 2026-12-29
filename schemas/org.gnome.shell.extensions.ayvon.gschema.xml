@@ -37,5 +37,9 @@
       <default>'auto'</default>
       <summary>Temperature unit for the weather</summary>
     </key>
+    <key name="auto-update" type="b">
+      <default>true</default>
+      <summary>Install new versions from GitHub</summary>
+    </key>
   </schema>
 </schemalist>

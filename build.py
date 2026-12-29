@@ -8,9 +8,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-FILES = ["metadata.json", "extension.js", "prefs.js", "stylesheet.css", "LICENSE",
-         *sorted(str(p.relative_to(ROOT)) for d in ("src", "helpers", "schemas") for p in (ROOT / d).iterdir()
-                 if p.suffix in (".js", ".xml"))]
+FILES = ["metadata.json", "extension.js", "prefs.js", "stylesheet.css", "LICENSE"]
 
 
 def compile_po(path):
@@ -47,11 +45,19 @@ def compile_po(path):
 
 
 metadata = json.loads((ROOT / "metadata.json").read_text())
+# extension.js explains why the code is in a folder named after the version
+folders = {"src": metadata["version-name"], "helpers": "helpers", "schemas": "schemas"}
 target = ROOT / "dist" / f"{metadata['uuid']}.shell-extension.zip"
 target.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
     for name in FILES:
         archive.write(ROOT / name, name)
+    for folder, packed in folders.items():
+        for path in sorted((ROOT / folder).iterdir()):
+            if path.suffix in (".js", ".xml"):
+                archive.write(path, f"{packed}/{path.name}")
     for po in sorted((ROOT / "po").glob("*.po")):
-        archive.writestr(f"locale/{po.stem}/LC_MESSAGES/{metadata['gettext-domain']}.mo", compile_po(po))
+        # The settings window reads the first one, the shell the second
+        for locale in ("locale", f"{metadata['version-name']}/locale"):
+            archive.writestr(f"{locale}/{po.stem}/LC_MESSAGES/{metadata['gettext-domain']}.mo", compile_po(po))
 print(target)

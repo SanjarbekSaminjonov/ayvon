@@ -3,33 +3,8 @@ import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
-import GWeather from 'gi://GWeather?version=4.0';
 
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
-
-const MAX_RESULTS = 8;
-
-/** Cities of the GWeather database whose name contains the query. */
-function findCities(query) {
-    const text = query.trim().toLowerCase();
-    const starting = [], containing = [];
-    const visit = parent => {
-        for (let child = parent.next_child(null); child; child = parent.next_child(child)) {
-            if (child.get_level() !== GWeather.LocationLevel.CITY) {
-                visit(child);
-            } else if (child.has_coords()) {
-                const names = [child.get_name(), child.get_english_name()].map(n => n.toLowerCase());
-                if (names.some(n => n.startsWith(text)))
-                    starting.push(child);
-                else if (names.some(n => n.includes(text)))
-                    containing.push(child);
-            }
-        }
-    };
-    if (text.length > 1)
-        visit(GWeather.Location.get_world());
-    return [...starting, ...containing].slice(0, MAX_RESULTS);
-}
 
 export default class AyvonPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -53,6 +28,11 @@ export default class AyvonPreferences extends ExtensionPreferences {
         weather.add(this._cityRow(settings));
         weather.add(this._unitRow(settings));
         page.add(weather);
+
+        const updates = new Adw.PreferencesGroup({title: _('Updates')});
+        updates.add(this._switchRow(settings, 'auto-update', _('Update automatically'),
+            _('Looks for a new version on GitHub once a day and installs it')));
+        page.add(updates);
 
         window.add(page);
     }
@@ -124,50 +104,30 @@ export default class AyvonPreferences extends ExtensionPreferences {
         const row = new Adw.ComboRow({
             title: _('Temperature unit'),
             model: Gtk.StringList.new([_('Automatic'), '°C', '°F']),
-            selected: units.indexOf(settings.get_string('temperature-unit')),
         });
+        // Can also be changed on the weather page
+        const sync = () => (row.selected = units.indexOf(settings.get_string('temperature-unit')));
+        settings.connect('changed::temperature-unit', sync);
+        sync();
         settings.bind('show-weather', row, 'sensitive', Gio.SettingsBindFlags.GET);
         row.connect('notify::selected', () => settings.set_string('temperature-unit', units[row.selected]));
         return row;
     }
 
     _cityRow(settings) {
-        const row = new Adw.ExpanderRow({title: _('City')});
-        settings.bind('show-weather', row, 'sensitive', Gio.SettingsBindFlags.GET);
+        const row = new Adw.ActionRow({
+            title: _('City'),
+            subtitle: _('Click its name on the weather page to change it'),
+        });
+        const name = new Gtk.Label({css_classes: ['dim-label']});
         const sync = () => {
-            const [name] = settings.get_value('weather-city').deepUnpack();
-            row.subtitle = GLib.markup_escape_text(name || _('Same as in GNOME Weather'), -1);
+            const [chosen] = settings.get_value('weather-city').deepUnpack();
+            name.label = chosen || _('Same as in GNOME Weather');
         };
         settings.connect('changed::weather-city', sync);
         sync();
-
-        const choose = (name, latitude, longitude) => {
-            settings.set_value('weather-city', new GLib.Variant('(sdd)', [name, latitude, longitude]));
-            row.expanded = false;
-        };
-        const search = new Gtk.SearchEntry({
-            placeholder_text: _('Search for a city'),
-            margin_top: 8, margin_bottom: 8, margin_start: 12, margin_end: 12,
-        });
-        row.add_row(new Adw.PreferencesRow({child: search, activatable: false}));
-        const same = new Adw.ActionRow({title: _('Same as in GNOME Weather'), activatable: true});
-        same.connect('activated', () => choose('', 0, 0));
-        row.add_row(same);
-
-        let results = [];
-        search.connect('search-changed', () => {
-            results.forEach(result => row.remove(result));
-            results = findCities(search.text).map(city => {
-                const result = new Adw.ActionRow({
-                    title: GLib.markup_escape_text(city.get_name(), -1),
-                    subtitle: GLib.markup_escape_text(city.get_country_name() ?? '', -1),
-                    activatable: true,
-                });
-                result.connect('activated', () => choose(city.get_name(), ...city.get_coords()));
-                row.add_row(result);
-                return result;
-            });
-        });
+        row.add_suffix(name);
+        settings.bind('show-weather', row, 'sensitive', Gio.SettingsBindFlags.GET);
         return row;
     }
 }

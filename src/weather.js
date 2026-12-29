@@ -1,4 +1,5 @@
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import GWeather from 'gi://GWeather?version=4.0';
 
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -14,7 +15,16 @@ const REFRESH = 15 * MINUTE; // Open-Meteo updates the current conditions this o
 const RETRY = [0.5, 1, 2, 5, 10]; // minutes to wait after consecutive failures
 const STALE = 3 * 60 * MINUTE;
 
-const WIND_UNITS = {ms: 'm/s', kmh: 'km/h', mph: 'mph', kn: 'kn'};
+const {SpeedUnit, TemperatureUnit} = GWeather;
+// Unit -> [name, how many of it make 1 km/h]
+const KMH = ['km/h', 1];
+const MPH = ['mph', 1 / 1.609344];
+const WIND_UNITS = {
+    [SpeedUnit.MS]: ['m/s', 1 / 3.6],
+    [SpeedUnit.KPH]: KMH,
+    [SpeedUnit.MPH]: MPH,
+    [SpeedUnit.KNOTS]: ['kn', 1 / 1.852],
+};
 
 /** WMO code -> [icon, description] */
 export function describeCode(code, isDay = true) {
@@ -69,13 +79,9 @@ export function describeAir(aqi) {
     return [_('hazardous'), '#ff5c7a'];
 }
 
-export function degrees(value) {
-    return `${Math.round(value)}°`.replace('-', '−');
-}
-
 /**
- * Forecast from Open-Meteo for the city chosen in the preferences, or else for the
- * first city of GNOME Weather.
+ * Forecast from Open-Meteo for the chosen city, or else for the first city of GNOME
+ * Weather. The data is in °C and km/h, and converted when it is shown.
  *
  * Has no timer of its own: whatever is on screen calls refresh(), which only sends
  * a request when the data is old enough. This also covers waking up from sleep.
@@ -94,9 +100,9 @@ export class Weather extends Signals.EventEmitter {
             this.refresh();
         };
         this._settings.connectObject('changed::show-weather', update, 'changed::weather-city', update,
-            'changed::temperature-unit', update, this);
+            'changed::temperature-unit', () => this.emit('changed'), this);
         this._shellSettings.connectObject('changed::locations', update, this);
-        this._units.connectObject('changed', update, this);
+        this._units.connectObject('changed', () => this.emit('changed'), this);
         this._readCity();
     }
 
@@ -123,8 +129,7 @@ export class Weather extends Signals.EventEmitter {
             if (chosen) {
                 // About 1 km: enough for a forecast without sending an exact place
                 const [latitude, longitude] = chosen.slice(1).map(c => c.toFixed(2));
-                const [temperature, speed] = this._chosenUnits();
-                this.city = {name: chosen[0], latitude, longitude, temperature, speed};
+                this.city = {name: chosen[0], latitude, longitude};
             }
         } catch (e) {
             console.warn(`Ayvon: could not read the city: ${e.message}`);
@@ -135,10 +140,7 @@ export class Weather extends Signals.EventEmitter {
     }
 
     get _key() {
-        if (!this.city)
-            return null;
-        const {latitude, longitude, temperature, speed} = this.city;
-        return [latitude, longitude, temperature, speed].join();
+        return this.city && `${this.city.latitude},${this.city.longitude}`;
     }
 
     /** Latest forecast, null when missing or too old. */
@@ -148,21 +150,36 @@ export class Weather extends Signals.EventEmitter {
             ? weather : null;
     }
 
-    /** @returns {string[]} Open-Meteo names of the temperature and wind speed units */
-    _chosenUnits() {
-        const {TemperatureUnit, SpeedUnit} = GWeather;
-        let temperature = this._settings.get_string('temperature-unit');
-        if (temperature === 'auto') {
-            const unit = TemperatureUnit.to_real(this._units.get_enum('temperature-unit'));
-            temperature = unit === TemperatureUnit.FAHRENHEIT ? 'fahrenheit' : 'celsius';
-        }
-        const speed = {
-            [SpeedUnit.MS]: 'ms',
-            [SpeedUnit.KPH]: 'kmh',
-            [SpeedUnit.MPH]: 'mph',
-            [SpeedUnit.KNOTS]: 'kn',
-        }[this._units.get_enum('speed-unit')] ?? (temperature === 'fahrenheit' ? 'mph' : 'kmh');
-        return [temperature, speed];
+    /** Whether temperatures are shown in °F. */
+    get fahrenheit() {
+        const chosen = this._settings.get_string('temperature-unit');
+        return chosen === 'auto'
+            ? TemperatureUnit.to_real(this._units.get_enum('temperature-unit')) === TemperatureUnit.FAHRENHEIT
+            : chosen === 'fahrenheit';
+    }
+
+    set fahrenheit(value) {
+        this._settings.set_string('temperature-unit', value ? 'fahrenheit' : 'celsius');
+    }
+
+    /** Whether the user has picked a city here, not in GNOME Weather. */
+    get hasOwnCity() {
+        return !!this._settings.get_value('weather-city').deepUnpack()[0];
+    }
+
+    /** Without arguments goes back to the city of GNOME Weather. */
+    setCity(name = '', latitude = 0, longitude = 0) {
+        this._settings.set_value('weather-city', new GLib.Variant('(sdd)', [name, latitude, longitude]));
+    }
+
+    formatTemperature(celsius) {
+        const value = Math.round(this.fahrenheit ? celsius * 9 / 5 + 32 : celsius);
+        return `${value}°`.replace('-', '−');
+    }
+
+    formatWind(kmh) {
+        const [name, factor] = WIND_UNITS[this._units.get_enum('speed-unit')] ?? (this.fahrenheit ? MPH : KMH);
+        return `${Math.round(kmh * factor)} ${name}`;
     }
 
     get loading() {
@@ -176,12 +193,11 @@ export class Weather extends Signals.EventEmitter {
 
     async _load() {
         const key = this._key;
-        const {latitude, longitude, temperature, speed} = this.city;
+        const {latitude, longitude} = this.city;
         const place = `latitude=${latitude}&longitude=${longitude}&timezone=auto`;
         this._loading = true;
         const [forecast, air] = await Promise.allSettled([
-            fetchJson(this._session, `${FORECAST}?${place}&temperature_unit=${temperature}&wind_speed_unit=${speed}` +
-                '&forecast_days=4&forecast_hours=6' +
+            fetchJson(this._session, `${FORECAST}?${place}&forecast_days=4&forecast_hours=6` +
                 '&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m' +
                 '&hourly=temperature_2m,weather_code,precipitation_probability,is_day' +
                 '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'),
@@ -199,7 +215,6 @@ export class Weather extends Signals.EventEmitter {
                 throw forecast.reason;
             this._store.data.weather = {
                 ...parse(forecast.value),
-                windUnit: WIND_UNITS[speed],
                 aqi: air.value?.current?.us_aqi ?? null,
                 key,
                 fetchedAt: Date.now(),

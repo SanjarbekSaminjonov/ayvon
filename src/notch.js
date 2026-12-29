@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import Meta from 'gi://Meta';
 import Pango from 'gi://Pango';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
@@ -18,7 +19,7 @@ import {TimerPage} from './timerPage.js';
 import {WeatherPage} from './weatherPage.js';
 import {CpuMeter, memory, Sensors} from './sensors.js';
 import {Bars, CENTER, Cover, column, formatTime, icon, iconButton, label, row, themedIcon} from './ui.js';
-import {degrees, describeCode} from './weather.js';
+import {describeCode} from './weather.js';
 
 const WIDTH = 540;
 const HEIGHT = 262;
@@ -45,6 +46,8 @@ const TABS = [
     ['calendar', 'Calendar', 'Calendar', 'x-office-calendar-symbolic', CalendarPage],
     ['stats', 'System status', 'System status', 'utilities-system-monitor-symbolic', StatsPage],
 ];
+
+const percent = share => `${Math.round(share * 100)}%`;
 
 /** Concave corner that blends the notch into the edge of the screen. */
 function ear(left) {
@@ -81,6 +84,7 @@ class AyvonNotch extends St.Widget {
         this._open = false;
         this._tab = 'music';
         this._grab = null;
+        this._typing = false;
         this._hoverId = 0;
         this._peekId = 0;
         this._holdId = 0;
@@ -119,6 +123,9 @@ class AyvonNotch extends St.Widget {
         });
         this._body.add_child(this._clip);
 
+        this._growth = new St.Adjustment({actor: this, lower: 0, upper: 1, value: 0});
+        this._growth.connect('notify::value', () => this._grow());
+
         this._buildLive(covers);
         this._buildPeek();
         this._buildFull({
@@ -126,6 +133,8 @@ class AyvonNotch extends St.Widget {
             close: () => this.close(),
             reopen: () => this.open('files', true),
             peek: (...args) => this.peek(...args),
+            startTyping: entry => this._startTyping(entry),
+            stopTyping: () => this._stopTyping(),
         });
 
         this._body.connect('notify::hover', () => this._onHover());
@@ -170,7 +179,14 @@ class AyvonNotch extends St.Widget {
         this._syncBackground();
 
         global.focus_manager.add_group(this);
-        Main.layoutManager.addChrome(this, {trackFullscreen: true});
+        if (Meta.is_wayland_compositor?.() ?? true) {
+            Main.layoutManager.addChrome(this, {trackFullscreen: true});
+        } else {
+            // On X11 the shell takes every click in the area of these actors, reactive or
+            // not. That must be the body alone: this actor covers the space it opens into.
+            Main.layoutManager.addChrome(this, {trackFullscreen: true, affectsInputRegion: false});
+            Main.layoutManager.trackChrome(this._body, {affectsInputRegion: true});
+        }
         Main.layoutManager.connectObject('monitors-changed', () => this._place(), this);
         Main.layoutManager.panelBox.connectObject('notify::height', () => this._place(), this);
         this._place();
@@ -208,19 +224,20 @@ class AyvonNotch extends St.Widget {
         this._sensors = new Sensors();
         this._cpuMeter = new CpuMeter();
         this._liveStats = row('ayvon-live-stats', {x_expand: true, x_align: CENTER});
-        const stat = name => {
+        const stat = (name, longest) => {
             const box = row('ayvon-live-stat');
-            const value = label('–', 'ayvon-live-value');
-            if (name)
-                box.add_child(label(name, 'ayvon-live-name'));
-            box.add_child(value);
+            box.add_child(label(name, 'ayvon-live-name'));
+            // An unseen label keeps room for the longest value, so that nothing moves
+            const room = new St.Widget({layout_manager: new Clutter.BinLayout(), y_align: CENTER});
+            room.add_child(label(longest, 'ayvon-live-value', {opacity: 0}));
+            const value = label('–', 'ayvon-live-value', {x_expand: true, x_align: Clutter.ActorAlign.START});
+            room.add_child(value);
+            box.add_child(room);
             this._liveStats.add_child(box);
             return value;
         };
-        this._liveCpu = stat(_('CPU'));
-        this._liveMemory = stat(_('RAM'));
-        if (this._sensors.temperature !== null)
-            this._liveTemp = stat('');
+        this._liveCpu = stat(_('CPU'), this._sensors.temperature === null ? '100%' : '100% · 88°');
+        this._liveMemory = stat(_('RAM'), '88%');
 
         this._liveIdle.add_child(this._liveStats);
         for (const actor of [this._liveCover, this._liveIcon, this._liveTitle,
@@ -335,12 +352,21 @@ class AyvonNotch extends St.Widget {
             this._body.add_style_class_name('ayvon-body-open');
         else
             this._body.remove_style_class_name('ayvon-body-open');
-        this._body.remove_all_transitions();
-        this._body.ease({
-            width, height,
+        this._growth.remove_transition('value');
+        this._from = this._shown ?? [width, height];
+        this._growth.value = 0;
+        this._growth.ease(1, {
             duration: animate ? (this._open ? 420 : 300) : 0,
             mode: this._open ? Clutter.AnimationMode.EASE_OUT_EXPO : Clutter.AnimationMode.EASE_OUT_CUBIC,
         });
+    }
+
+    /** Whole pixels, and an even width: otherwise the centred contents tremble by a pixel. */
+    _grow() {
+        const [width, height] = this._size.map((size, i) =>
+            this._from[i] + (size - this._from[i]) * this._growth.value);
+        this._shown = [2 * Math.round(width / 2), Math.round(height)];
+        this._body.set_size(...this._shown);
     }
 
     _fade(actor, shown) {
@@ -349,8 +375,8 @@ class AyvonNotch extends St.Widget {
             actor.visible = true;
         actor.ease({
             opacity: shown ? 255 : 0,
-            duration: shown ? 260 : 120,
-            delay: shown ? 60 : 0,
+            // At the same time, or the notch would go blank for a moment in between
+            duration: shown ? 200 : 140,
             mode: Clutter.AnimationMode.EASE_OUT_QUAD,
             onComplete: () => (actor.visible = shown),
         });
@@ -462,7 +488,7 @@ class AyvonNotch extends St.Widget {
         if (data) {
             const [iconName, summary] = describeCode(data.code, data.isDay);
             this._liveWeatherIcon.icon_name = iconName;
-            this._liveWeatherValue.text = degrees(data.temperature);
+            this._liveWeatherValue.text = this._weather.formatTemperature(data.temperature);
             this._liveWeatherText.text = summary;
             text = `${this._liveWeatherValue.text} ${summary}`;
         }
@@ -501,7 +527,7 @@ class AyvonNotch extends St.Widget {
         this._liveKey = key;
         this._live.width = -1;
         const [, natural] = this._live.get_preferred_width(-1);
-        this._liveWidth = Math.min(LIVE_MAX, Math.max(IDLE_WIDTH, Math.ceil(natural)));
+        this._liveWidth = Math.min(LIVE_MAX, Math.max(IDLE_WIDTH, 2 * Math.ceil(natural / 2)));
         this._live.width = this._liveWidth;
         if (!this._open && this._size)
             this._resize();
@@ -529,16 +555,17 @@ class AyvonNotch extends St.Widget {
     }
 
     _updateStats() {
-        const show = (actor, value, unit, limit) => {
-            actor.text = value === null ? '–' : `${Math.round(value)}${unit}`;
-            actor.style = value >= limit ? `color: ${ALERT};` : null;
+        const show = (actor, text, alert) => {
+            actor.text = text;
+            actor.style = alert ? `color: ${ALERT};` : null;
         };
         const cpu = this._cpuMeter.sample();
         const {used, total} = memory();
-        show(this._liveCpu, cpu === null ? null : cpu * 100, '%', 90);
-        show(this._liveMemory, used / total * 100, '%', 90);
-        if (this._liveTemp)
-            show(this._liveTemp, this._sensors.temperature, '°', 85);
+        const {temperature} = this._sensors;
+        // Together with the load: on its own the temperature looks like the weather
+        show(this._liveCpu, [cpu === null ? '–' : percent(cpu), temperature === null ? '' : `${temperature}°`]
+            .filter(Boolean).join(' · '), cpu >= 0.9 || temperature >= 85);
+        show(this._liveMemory, percent(used / total), used / total >= 0.9);
     }
 
     /** Grows for a moment to show a short message. */
@@ -583,6 +610,10 @@ class AyvonNotch extends St.Widget {
     }
 
     // --- Opening and closing -----------------------------------------------
+
+    get isOpen() {
+        return this._open;
+    }
 
     /** @param {boolean} pinned - stay open even when the pointer is elsewhere */
     open(tab = this._tab, pinned = false) {
@@ -684,8 +715,25 @@ class AyvonNotch extends St.Widget {
             return;
         const grab = this._grab;
         this._grab = null;
+        this._typing = false;
         this.reactive = false;
         Main.popModal(grab);
+    }
+
+    /** Opened with the pointer, the notch leaves the keyboard to windows; a text field needs it. */
+    _startTyping(entry) {
+        this._typing = !this._grab;
+        this._takeGrab();
+        entry.grab_key_focus();
+    }
+
+    _stopTyping() {
+        if (this._typing) {
+            this._releaseGrab();
+            this._scheduleClose();
+        } else if (this._grab) {
+            this._tabButtons[this._tab].grab_key_focus();
+        }
     }
 
     _onCaptured(event) {
@@ -693,7 +741,8 @@ class AyvonNotch extends St.Widget {
             return Clutter.EVENT_PROPAGATE;
         const type = event.type();
         if (type === Clutter.EventType.KEY_PRESS && event.get_key_symbol() === Clutter.KEY_Escape) {
-            this.close();
+            if (!this._pages[this._tab].goBack?.())
+                this.close();
             return Clutter.EVENT_STOP;
         }
         if ((type === Clutter.EventType.BUTTON_PRESS || type === Clutter.EventType.TOUCH_BEGIN) &&
@@ -719,5 +768,8 @@ class AyvonNotch extends St.Widget {
         this._settings.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
         Main.layoutManager.panelBox.disconnectObject(this);
+        // Finishes the pending layout. Destroyed before its first frame, the notch would
+        // otherwise stay in the queue of the stage, which then lays out a dead actor.
+        this.get_allocation_box();
     }
 });

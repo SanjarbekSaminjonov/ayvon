@@ -157,9 +157,6 @@ msgstr ""
 msgid "Memory"
 msgstr ""
 
-msgid "Temperature"
-msgstr ""
-
 msgid "Battery"
 msgstr ""
 
@@ -182,9 +179,6 @@ msgid "Start"
 msgstr ""
 
 msgid "Weather is turned off in the settings"
-msgstr ""
-
-msgid "Choose your city in the extension settings"
 msgstr ""
 
 msgid "Loading…"
@@ -335,6 +329,39 @@ msgid "Transparency"
 msgstr ""
 
 msgid "Available when the clock is on the left"
+msgstr ""
+
+msgid "Which city should the weather be for?"
+msgstr ""
+
+msgid "Choose a city"
+msgstr ""
+
+msgid "Change the city"
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "No such city was found"
+msgstr ""
+
+msgid "Could not search, check the connection"
+msgstr ""
+
+msgid "Click its name on the weather page to change it"
+msgstr ""
+
+msgid "Updates"
+msgstr ""
+
+msgid "Update automatically"
+msgstr ""
+
+msgid "Looks for a new version on GitHub once a day and installs it"
+msgstr ""
+
+msgid "Ayvon was updated to %s"
 msgstr ""
 
 msgid "%d file added to the shelf"

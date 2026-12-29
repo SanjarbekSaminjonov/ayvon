@@ -157,9 +157,6 @@ msgstr "Protsessor"
 msgid "Memory"
 msgstr "Xotira"
 
-msgid "Temperature"
-msgstr "Harorat"
-
 msgid "Battery"
 msgstr "Batareya"
 
@@ -183,9 +180,6 @@ msgstr "Boshlash"
 
 msgid "Weather is turned off in the settings"
 msgstr "Ob-havo sozlamalarda o'chirilgan"
-
-msgid "Choose your city in the extension settings"
-msgstr "Kengaytma sozlamalarida shahringizni tanlang"
 
 msgid "Loading…"
 msgstr "Yuklanmoqda…"
@@ -336,6 +330,39 @@ msgstr "Shaffoflik"
 
 msgid "Available when the clock is on the left"
 msgstr "Soat chapda bo'lganda ishlaydi"
+
+msgid "Which city should the weather be for?"
+msgstr "Ob-havo qaysi shahar uchun ko'rsatilsin?"
+
+msgid "Choose a city"
+msgstr "Shaharni tanlash"
+
+msgid "Change the city"
+msgstr "Shaharni almashtirish"
+
+msgid "Back"
+msgstr "Orqaga"
+
+msgid "No such city was found"
+msgstr "Bunday shahar topilmadi"
+
+msgid "Could not search, check the connection"
+msgstr "Qidirib bo'lmadi, internetni tekshiring"
+
+msgid "Click its name on the weather page to change it"
+msgstr "Almashtirish uchun ob-havo sahifasida shahar nomini bosing"
+
+msgid "Updates"
+msgstr "Yangilanishlar"
+
+msgid "Update automatically"
+msgstr "O'zi yangilansin"
+
+msgid "Looks for a new version on GitHub once a day and installs it"
+msgstr "GitHub'dagi yangi versiyani kuniga bir marta tekshirib, o'zi o'rnatadi"
+
+msgid "Ayvon was updated to %s"
+msgstr "Ayvon %s versiyasiga yangilandi"
 
 msgid "%d file added to the shelf"
 msgid_plural "%d files added to the shelf"

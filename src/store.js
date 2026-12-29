@@ -4,6 +4,8 @@ import GLib from 'gi://GLib';
 const DEFAULTS = {
     files: [], // URIs on the shelf
     timer: {duration: 25 * 60, remaining: 25 * 60, endsAt: 0},
+    version: null, // that ran last
+    checkedAt: 0, // when the last search for updates succeeded
     weather: null, // last forecast, so that unlocking the screen does not refetch it
 };
 

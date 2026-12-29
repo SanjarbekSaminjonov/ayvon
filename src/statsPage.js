@@ -44,8 +44,6 @@ class AyvonStatsPage extends St.BoxLayout {
         };
         this._cpu = stat(_('Processor'));
         this._memory = stat(_('Memory'));
-        if (this._sensors.temperature !== null)
-            this._temp = stat(_('Temperature'));
         if (this._sensors.battery !== null)
             this._batteryValue = stat(_('Battery'));
         this._disk = stat(_('Free space'));
@@ -91,14 +89,13 @@ class AyvonStatsPage extends St.BoxLayout {
     _update() {
         const cpu = this._meter.sample();
         if (cpu !== null) {
-            this._cpu.text = `${Math.round(cpu * 100)}%`;
+            const {temperature} = this._sensors;
+            this._cpu.text = `${Math.round(cpu * 100)}%${temperature === null ? '' : ` · ${temperature}°`}`;
             this._history.push(cpu);
             this._history = this._history.slice(-HISTORY);
             this._graph.queue_repaint();
         }
         this._memory.text = `${(memory().used / 2 ** 30).toFixed(1)} GB`;
-        if (this._temp)
-            this._temp.text = `${this._sensors.temperature ?? '–'}°`;
         if (this._batteryValue)
             this._batteryValue.text = `${this._sensors.battery ?? '–'}%`;
 
