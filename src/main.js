@@ -1,9 +1,11 @@
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
+import St from 'gi://St';
 
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {Banners} from './banners.js';
 import {ClipboardHistory} from './clipboard.js';
 import {ClockMover} from './clock.js';
 import {DeviceWatcher} from './devices.js';
@@ -30,17 +32,13 @@ export class Ayvon {
         this._covers = new CoverCache();
         this._weather = new Weather(this._store, this._settings);
         this._clipboard = new ClipboardHistory(this._settings);
-        this._notch = new Notch({
-            settings: this._settings,
-            store: this._store,
-            shelf: this._shelf,
-            timer: this._timer,
-            media: this._media,
-            covers: this._covers,
-            weather: this._weather,
-            clipboard: this._clipboard,
-            openSettings: () => extension.openPreferences(),
-        });
+        this._openSettings = () => extension.openPreferences();
+        this._buildNotch();
+        // The sizes in it are for one scale of the screen
+        St.ThemeContext.get_for_stage(global.stage).connectObject('notify::scale-factor', () => {
+            this._destroyNotch();
+            this._buildNotch();
+        }, this);
         this._clock = new ClockMover(this._settings);
         this._devices = new DeviceWatcher(({icon, name, percent}) =>
             this._notch.peek(icon, name, percent ? `${percent}%` : ''));
@@ -60,6 +58,26 @@ export class Ayvon {
             this._notch.peek('emblem-ok-symbolic', _('Ayvon was updated to %s').format(version));
     }
 
+    _buildNotch() {
+        this._notch = new Notch({
+            settings: this._settings,
+            store: this._store,
+            shelf: this._shelf,
+            timer: this._timer,
+            media: this._media,
+            covers: this._covers,
+            weather: this._weather,
+            clipboard: this._clipboard,
+            openSettings: this._openSettings,
+        });
+        this._banners = new Banners(this._settings, this._notch);
+    }
+
+    _destroyNotch() {
+        this._banners.destroy();
+        this._notch.destroy();
+    }
+
     _addShortcut(name, handler) {
         Main.wm.addKeybinding(name, this._settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
             Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW | Shell.ActionMode.POPUP, handler);
@@ -69,10 +87,11 @@ export class Ayvon {
         Main.wm.removeKeybinding('toggle-notch');
         Main.wm.removeKeybinding('toggle-clipboard');
 
+        St.ThemeContext.get_for_stage(global.stage).disconnectObject(this);
         this._updater.destroy();
         this._devices.destroy();
         this._clock.destroy();
-        this._notch.destroy();
+        this._destroyNotch();
         this._clipboard.destroy();
         this._weather.destroy();
         this._covers.destroy();

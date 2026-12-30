@@ -18,6 +18,10 @@
       <default>true</default>
       <summary>Open when the pointer is over the notch</summary>
     </key>
+    <key name="notch-notifications" type="b">
+      <default>true</default>
+      <summary>Let notifications come out of the notch</summary>
+    </key>
     <key name="move-clock" type="b">
       <default>true</default>
       <summary>Move the clock to the left side of the top bar</summary>

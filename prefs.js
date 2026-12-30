@@ -41,6 +41,8 @@ export default class AyvonPreferences extends ExtensionPreferences {
             _('It returns to the centre when this or the extension is turned off')));
         general.add(this._switchRow(settings, 'open-on-hover', _('Open on hover'),
             _('Otherwise the notch opens with a click')));
+        general.add(this._switchRow(settings, 'notch-notifications', _('Notifications from the notch'),
+            _('Otherwise they appear next to it')));
         general.add(this._shortcutRow(settings, window, 'toggle-notch', _('Keyboard shortcut')));
         general.add(this._transparencyRow(settings));
         page.add(general);

@@ -7,6 +7,14 @@ import St from 'gi://St';
 
 export const CENTER = Clutter.ActorAlign.CENTER;
 
+/**
+ * Pixels on the stage for a size at 100%. The shell scales what is in the stylesheet and
+ * icon sizes on its own, but not the sizes that are set on actors.
+ */
+export function px(size) {
+    return size * St.ThemeContext.get_for_stage(global.stage).scaleFactor;
+}
+
 export function formatTime(seconds) {
     const s = Math.max(0, Math.floor(seconds));
     const h = Math.floor(s / 3600);
@@ -101,7 +109,10 @@ const FRAME = 33; // ms
  */
 export const Bars = GObject.registerClass(
 class AyvonBars extends St.DrawingArea {
-    _init({heights, width, gap}) {
+    _init(sizes) {
+        const heights = sizes.heights.map(px);
+        const width = px(sizes.width);
+        const gap = px(sizes.gap);
         super._init({
             width: heights.length * width + (heights.length - 1) * gap,
             height: Math.max(...heights),
@@ -187,8 +198,8 @@ class AyvonCover extends St.Bin {
     _init(size, radius, cache) {
         super._init({
             style_class: 'ayvon-cover',
-            width: size,
-            height: size,
+            width: px(size),
+            height: px(size),
             y_align: CENTER,
         });
         this._radius = radius;

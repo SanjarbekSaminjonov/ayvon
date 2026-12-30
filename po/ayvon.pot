@@ -283,6 +283,12 @@ msgstr ""
 msgid "It returns to the centre when this or the extension is turned off"
 msgstr ""
 
+msgid "Notifications from the notch"
+msgstr ""
+
+msgid "Otherwise they appear next to it"
+msgstr ""
+
 msgid "Open on hover"
 msgstr ""
 

@@ -6,7 +6,7 @@ import St from 'gi://St';
 import {gettext as _, ngettext} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {fileName} from './store.js';
-import {CENTER, column, icon, iconButton, label, pillButton, row} from './ui.js';
+import {CENTER, column, icon, iconButton, label, pillButton, px, row} from './ui.js';
 
 const PREVIEW = 300; // characters
 const IMAGE_SIZE = 92;
@@ -111,11 +111,12 @@ class AyvonClipCard extends St.Widget {
 
 export const ClipboardPage = GObject.registerClass(
 class AyvonClipboardPage extends St.Widget {
-    _init({clipboard, close, peek, startTyping}) {
+    _init({clipboard, close, peek, startTyping, stopTyping}) {
         super._init({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
         this._clipboard = clipboard;
         this._close = close;
         this._peek = peek;
+        this._stopTyping = stopTyping;
 
         this._empty = column('ayvon-empty', {x_align: CENTER, y_align: CENTER, x_expand: true, y_expand: true});
         this._empty.add_child(icon('edit-paste-symbolic', 34, {x_align: CENTER, style_class: 'ayvon-accent'}));
@@ -171,8 +172,8 @@ class AyvonClipboardPage extends St.Widget {
         // Let a plain mouse wheel scroll sideways too
         this._scroll.connect('scroll-event', (_scroll, event) => {
             const step = {
-                [Clutter.ScrollDirection.UP]: -WHEEL_STEP,
-                [Clutter.ScrollDirection.DOWN]: WHEEL_STEP,
+                [Clutter.ScrollDirection.UP]: -px(WHEEL_STEP),
+                [Clutter.ScrollDirection.DOWN]: px(WHEEL_STEP),
             }[event.get_scroll_direction()];
             if (!step)
                 return Clutter.EVENT_PROPAGATE;
@@ -225,7 +226,24 @@ class AyvonClipboardPage extends St.Widget {
         this._peek('edit-copy-symbolic', _('Copied'));
     }
 
+    _hasFocus() {
+        const focus = global.stage.key_focus;
+        return !!focus && this.contains(focus);
+    }
+
     _sync() {
+        const hadFocus = this._hasFocus();
+        this._fill();
+        // What had the focus may be gone, the keyboard must not be left without one
+        if (hadFocus && !this._hasFocus()) {
+            if (this._box.visible)
+                this._entry.grab_key_focus();
+            else
+                this._stopTyping();
+        }
+    }
+
+    _fill() {
         const {items, enabled} = this._clipboard;
         this._empty.visible = !items.length;
         this._box.visible = items.length > 0;
@@ -261,7 +279,7 @@ class AyvonClipboardPage extends St.Widget {
     _reveal(card) {
         const {hadjustment: adjustment} = this._scroll;
         const {x1, x2} = card.get_allocation_box();
-        const margin = 24;
+        const margin = px(24);
         if (x1 - margin < adjustment.value)
             adjustment.value = x1 - margin;
         else if (x2 + margin > adjustment.value + adjustment.page_size)

@@ -9,7 +9,7 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 import {connectedDevices} from './devices.js';
 import {GpuMeter} from './gpu.js';
 import {CpuMeter, memory, read, Sensors} from './sensors.js';
-import {CENTER, column, icon, label, makeVertical, row} from './ui.js';
+import {CENTER, column, icon, label, makeVertical, px, row} from './ui.js';
 
 const INTERVAL = 1500;
 const HISTORY = 60;
@@ -75,7 +75,7 @@ class AyvonStatsPage extends St.BoxLayout {
         if (names.length > 1)
             this.add_child(this._buildGpus(names));
 
-        this._graph = new St.DrawingArea({style_class: 'ayvon-accent', x_expand: true, height: 38});
+        this._graph = new St.DrawingArea({style_class: 'ayvon-accent', x_expand: true, height: px(38)});
         this._graph.connect('repaint', () => this._draw());
         this.add_child(this._graph);
         this._net = label('', 'ayvon-dim ayvon-net', {x_align: CENTER});
@@ -230,16 +230,16 @@ class AyvonStatsPage extends St.BoxLayout {
         const [width, height] = this._graph.get_surface_size();
         const step = width / (HISTORY - 1);
         const start = width - (this._history.length - 1) * step;
-        const y = v => height - 2 - v * (height - 4);
+        const y = v => height - px(2) - v * (height - px(4));
         const color = this._graph.get_theme_node().get_foreground_color();
 
         cr.setSourceRGBA(1, 1, 1, 0.10);
-        cr.rectangle(0, height - 1, width, 1);
+        cr.rectangle(0, height - px(1), width, px(1));
         cr.fill();
         if (this._history.length > 1) {
             this._history.forEach((v, i) => cr.lineTo(start + i * step, y(v)));
             cr.setSourceColor(color);
-            cr.setLineWidth(2);
+            cr.setLineWidth(px(2));
             cr.strokePreserve();
             cr.lineTo(width, height);
             cr.lineTo(start, height);

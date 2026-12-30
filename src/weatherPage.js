@@ -10,7 +10,7 @@ import {
 } from 'resource:///org/gnome/shell/misc/dateUtils.js';
 
 import {CityPicker} from './cityPicker.js';
-import {CENTER, column, icon, iconButton, label, pillButton, row, setStyleClass} from './ui.js';
+import {CENTER, column, icon, iconButton, label, pillButton, px, row, setStyleClass} from './ui.js';
 import {describeAir, describeCode} from './weather.js';
 
 const RAIN_FROM = 20; // percent; lower chances are hidden unless the code itself means rain
@@ -233,7 +233,7 @@ class AyvonWeatherPage extends St.Widget {
         this._forecast.destroy_all_children();
         for (const hour of data.hours)
             this._addSlot(clock(hour.time), hour, hour.isDay, degrees(hour.temperature));
-        this._forecast.add_child(new St.Widget({style_class: 'ayvon-divider', width: 1, height: 62, y_align: CENTER}));
+        this._forecast.add_child(new St.Widget({style_class: 'ayvon-divider', width: px(1), height: px(62), y_align: CENTER}));
         data.days.forEach((day, i) => this._addSlot(i === 0
             ? _('Tomorrow') : formatDate(new Date(`${day.date}T12:00`), '%a'),
             day, true, `${degrees(day.max)} ${degrees(day.min)}`));

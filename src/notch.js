@@ -19,9 +19,10 @@ import {StatsPage} from './statsPage.js';
 import {TimerPage} from './timerPage.js';
 import {WeatherPage} from './weatherPage.js';
 import {CpuMeter, memory, Sensors} from './sensors.js';
-import {Bars, CENTER, Cover, column, formatTime, icon, iconButton, label, row, themedIcon} from './ui.js';
+import {Bars, CENTER, Cover, column, formatTime, icon, iconButton, label, px, row, themedIcon} from './ui.js';
 import {describeCode} from './weather.js';
 
+// Sizes at 100%, see px()
 const WIDTH = 540;
 const HEIGHT = 262;
 const IDLE_WIDTH = 130;
@@ -54,7 +55,7 @@ const percent = share => `${Math.round(share * 100)}%`;
 
 /** Concave corner that blends the notch into the edge of the screen. */
 function ear(left) {
-    const area = new St.DrawingArea({width: EAR, height: EAR, y_align: Clutter.ActorAlign.START});
+    const area = new St.DrawingArea({width: px(EAR), height: px(EAR), y_align: Clutter.ActorAlign.START});
     area.connect('repaint', () => {
         const cr = area.get_context();
         const [w, h] = area.get_surface_size();
@@ -75,7 +76,9 @@ function ear(left) {
     return area;
 }
 
-export const Notch = GObject.registerClass(
+export const Notch = GObject.registerClass({
+    Signals: {'shape-changed': {}},
+},
 class AyvonNotch extends St.Widget {
     _init({settings, store, shelf, timer, media, covers, weather, clipboard, openSettings}) {
         super._init({name: 'ayvonNotch', layout_manager: new Clutter.BinLayout()});
@@ -92,6 +95,7 @@ class AyvonNotch extends St.Widget {
         this._peekId = 0;
         this._holdId = 0;
         this._idleId = 0;
+        this._banner = null;
         this._kind = null;
         this._face = 'weather';
         this._faceTicks = 0;
@@ -193,6 +197,8 @@ class AyvonNotch extends St.Widget {
         }
         Main.layoutManager.connectObject('monitors-changed', () => this._place(), this);
         Main.layoutManager.panelBox.connectObject('notify::height', () => this._place(), this);
+        // Notifications come out of the notch, so they are drawn over it
+        Main.uiGroup.set_child_below_sibling(this, Main.messageTray);
         this._place();
     }
 
@@ -252,7 +258,7 @@ class AyvonNotch extends St.Widget {
     }
 
     _buildPeek() {
-        this._peek = row('ayvon-peek', {width: PEEK_WIDTH, height: PEEK_EXTRA, opacity: 0, visible: false});
+        this._peek = row('ayvon-peek', {width: px(PEEK_WIDTH), height: px(PEEK_EXTRA), opacity: 0, visible: false});
         this._peekIcon = icon('', 18, {style_class: 'ayvon-accent'});
         this._peekText = label('', 'ayvon-peek-text', {x_expand: true});
         this._peekText.clutter_text.ellipsize = Pango.EllipsizeMode.END;
@@ -264,7 +270,7 @@ class AyvonNotch extends St.Widget {
     }
 
     _buildFull(context) {
-        this._full = column('ayvon-full', {width: WIDTH, height: HEIGHT, opacity: 0, visible: false});
+        this._full = column('ayvon-full', {width: px(WIDTH), height: px(HEIGHT), opacity: 0, visible: false});
         const header = row('ayvon-header', {x_expand: true});
         this._tabButtons = {};
         this._pages = {};
@@ -298,6 +304,8 @@ class AyvonNotch extends St.Widget {
     }
 
     _select(tab) {
+        if (this._typing && tab !== this._tab)
+            this._releaseGrab(); // the text field was on the other page
         this._tab = tab;
         if (this._grab)
             this._tabButtons[tab].grab_key_focus();
@@ -336,10 +344,10 @@ class AyvonNotch extends St.Widget {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor)
             return;
-        this._panelHeight = Main.layoutManager.panelBox.height || 32;
-        const width = WIDTH + 2 * EAR + 80;
+        this._panelHeight = Main.layoutManager.panelBox.height || px(32);
+        const width = px(WIDTH + 2 * EAR + 80);
         this.set_position(monitor.x + Math.floor((monitor.width - width) / 2), monitor.y);
-        this.set_size(width, HEIGHT + 60);
+        this.set_size(width, px(HEIGHT + 60) + (this._banner?.[1] ?? 0));
         this._live.height = this._panelHeight;
         this._peek.y = this._panelHeight;
         this._liveKey = null;
@@ -347,36 +355,73 @@ class AyvonNotch extends St.Widget {
         this._resize(false);
     }
 
+    /** Width, height, and the height of its own contents: a notification comes below them. */
     _targetSize() {
-        if (this._open)
-            return [WIDTH, HEIGHT];
-        return this._peekId
-            ? [Math.max(PEEK_WIDTH, this._liveWidth), this._panelHeight + PEEK_EXTRA]
-            : [this._liveWidth, this._panelHeight];
+        let width = this._liveWidth;
+        let height = this._panelHeight;
+        if (this._open) {
+            width = px(WIDTH);
+            height = px(HEIGHT);
+        } else if (this._peekId) {
+            width = Math.max(px(PEEK_WIDTH), width);
+            height += px(PEEK_EXTRA);
+        }
+        const [bannerWidth, bannerHeight] = this._banner ?? [0, 0];
+        return [Math.max(width, bannerWidth), height + bannerHeight, height];
     }
 
     _resize(animate = true) {
-        const [width, height] = this._targetSize();
-        this._size = [width, height];
-        if (this._open)
+        this._size = this._targetSize();
+        const large = this._open || !!this._banner;
+        if (large)
             this._body.add_style_class_name('ayvon-body-open');
         else
             this._body.remove_style_class_name('ayvon-body-open');
         this._growth.remove_transition('value');
-        this._from = this._shown ?? [width, height];
+        this._from = this._shown ?? this._size;
         this._growth.value = 0;
         this._growth.ease(1, {
-            duration: animate ? (this._open ? 420 : 300) : 0,
-            mode: this._open ? Clutter.AnimationMode.EASE_OUT_EXPO : Clutter.AnimationMode.EASE_OUT_CUBIC,
+            duration: animate ? (large ? 420 : 300) : 0,
+            mode: large ? Clutter.AnimationMode.EASE_OUT_EXPO : Clutter.AnimationMode.EASE_OUT_CUBIC,
         });
     }
 
     /** Whole pixels, and an even width: otherwise the centred contents tremble by a pixel. */
     _grow() {
-        const [width, height] = this._size.map((size, i) =>
+        const [width, height, content] = this._size.map((size, i) =>
             this._from[i] + (size - this._from[i]) * this._growth.value);
-        this._shown = [2 * Math.round(width / 2), Math.round(height)];
-        this._body.set_size(...this._shown);
+        this._shown = [2 * Math.round(width / 2), Math.round(height), Math.round(content)];
+        this._body.set_size(this._shown[0], this._shown[1]);
+        this.emit('shape-changed');
+    }
+
+    /** What is on the screen now, see _targetSize(). */
+    get shape() {
+        return this._shown;
+    }
+
+    /**
+     * Makes room for a notification below the contents.
+     *
+     * @param {number[]|null} size - width and height
+     */
+    setBanner(size) {
+        const before = this._banner;
+        if (`${size}` === `${before}`)
+            return;
+        this._banner = size;
+        this.height = px(HEIGHT + 60) + (size?.[1] ?? 0);
+        if (size && this._peekId) {
+            this._clearPeek();
+            this._fade(this._peek, false);
+        }
+        if (size && before) {
+            // It unfolds on its own, the notch only keeps up
+            this._size = this._targetSize();
+            this._grow();
+        } else {
+            this._resize();
+        }
     }
 
     _fade(actor, shown) {
@@ -395,7 +440,7 @@ class AyvonNotch extends St.Widget {
     _contains(x, y) {
         const [bx, by] = this._body.get_transformed_position();
         const [width, height] = this._size;
-        const margin = this._open ? 0 : 24;
+        const margin = this._open ? 0 : px(24);
         const left = bx + (this._body.width - width) / 2;
         return this.visible && x >= left - margin && x < left + width + margin &&
             y >= by && y < by + height + margin;
@@ -517,10 +562,10 @@ class AyvonNotch extends St.Widget {
             const shown = name === face;
             actor.remove_all_transitions();
             if (shown && animate)
-                actor.translation_y = 10;
+                actor.translation_y = px(10);
             actor.ease({
                 opacity: shown ? 255 : 0,
-                translation_y: shown ? 0 : -10,
+                translation_y: shown ? 0 : -px(10),
                 duration: animate ? 350 : 0,
                 mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
             });
@@ -537,7 +582,7 @@ class AyvonNotch extends St.Widget {
         this._liveKey = key;
         this._live.width = -1;
         const [, natural] = this._live.get_preferred_width(-1);
-        this._liveWidth = Math.min(LIVE_MAX, Math.max(IDLE_WIDTH, 2 * Math.ceil(natural / 2)));
+        this._liveWidth = Math.min(px(LIVE_MAX), Math.max(px(IDLE_WIDTH), 2 * Math.ceil(natural / 2)));
         this._live.width = this._liveWidth;
         if (!this._open && this._size)
             this._resize();
@@ -584,7 +629,7 @@ class AyvonNotch extends St.Widget {
         this._peekText.text = text;
         this._peekValue.text = value;
         this._peekValue.visible = !!value;
-        if (this._open)
+        if (this._open || this._banner)
             return;
         this._clearPeek();
         this._peekId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, PEEK_TIME, () => {
@@ -685,7 +730,7 @@ class AyvonNotch extends St.Widget {
         if (!this._body.hover) {
             this._ignoreHover = false;
             this._scheduleClose();
-        } else if (!this._open && !this._ignoreHover && this._settings.get_boolean('open-on-hover')) {
+        } else if (!this._open && !this._ignoreHover && !this._isBelowPanel() && this._settings.get_boolean('open-on-hover')) {
             this._hoverId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, OPEN_DELAY, () => {
                 this._hoverId = 0;
                 this.open();
@@ -696,6 +741,11 @@ class AyvonNotch extends St.Widget {
         }
     }
 
+    /** The notch can grow under a resting pointer when a notification comes. */
+    _isBelowPanel() {
+        return !!this._banner && global.get_pointer()[1] >= this.y + this._panelHeight;
+    }
+
     _scheduleClose(delay = CLOSE_DELAY) {
         this._cancelHover();
         if (!this._open)
@@ -704,6 +754,9 @@ class AyvonNotch extends St.Widget {
             const [x, y, modifiers] = global.get_pointer();
             // Wait for the button to be released, a slider may be dragged
             if (modifiers & Clutter.ModifierType.BUTTON1_MASK)
+                return GLib.SOURCE_CONTINUE;
+            // Over a notification, which is not a part of the notch: wait for the pointer to leave
+            if (this._banner && !this._pinned && !this._grab && !this._body.hover && this._contains(x, y))
                 return GLib.SOURCE_CONTINUE;
             this._hoverId = 0;
             if (!this._pinned && !this._grab && !this._contains(x, y))
@@ -749,7 +802,10 @@ class AyvonNotch extends St.Widget {
             this._releaseGrab();
             this._scheduleClose();
         } else if (this._grab) {
-            this._tabButtons[this._tab].grab_key_focus();
+            // Unless another page has the focus by now
+            const focus = global.stage.key_focus;
+            if (!focus || !this._pages[this._tab].contains(focus))
+                this._tabButtons[this._tab].grab_key_focus();
         }
     }
 

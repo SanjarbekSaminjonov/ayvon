@@ -163,3 +163,30 @@
 .ayvon-result-line { spacing: 10px; }
 .ayvon-result-name { font-size: 10.5pt; font-weight: 600; color: #ffffff; }
 .ayvon-result-region { font-size: 9.5pt; color: rgba(255, 255, 255, 0.55); }
+
+/* --- Notifications --- */
+/* The class is written twice to win over the theme, light or dark */
+.ayvon-banner.ayvon-banner, .ayvon-banner.ayvon-banner:hover, .ayvon-banner.ayvon-banner:focus, .ayvon-banner.ayvon-banner:active {
+  width: 480px;
+  min-height: 0;
+  margin: 0 8px 8px 8px;
+  padding: 6px;
+  border: none;
+  border-radius: 20px;
+  box-shadow: none;
+  color: #ffffff;
+  background-color: transparent;
+}
+.ayvon-banner.ayvon-banner:hover, .ayvon-banner.ayvon-banner:focus { background-color: rgba(255, 255, 255, 0.07); }
+.ayvon-banner.ayvon-banner:active { background-color: rgba(255, 255, 255, 0.11); }
+.ayvon-banner.ayvon-banner .message-header, .ayvon-banner.ayvon-banner .event-time { color: rgba(255, 255, 255, 0.55); }
+.ayvon-banner.ayvon-banner .message-source-icon { color: #ed7248; color: st-lighten(-st-accent-color, 15%); }
+.ayvon-banner.ayvon-banner .message-body { color: rgba(255, 255, 255, 0.78); }
+.ayvon-banner.ayvon-banner .message-themed-icon { color: #ffffff; background-color: rgba(255, 255, 255, 0.10); }
+.ayvon-banner.ayvon-banner .message-close-button, .ayvon-banner.ayvon-banner .message-expand-button { color: #ffffff; background-color: rgba(255, 255, 255, 0.10); }
+.ayvon-banner.ayvon-banner .notification-button { border-radius: 17px; border: none; box-shadow: none; color: #ffffff; background-color: rgba(255, 255, 255, 0.12); }
+.ayvon-banner.ayvon-banner .message-close-button:hover, .ayvon-banner.ayvon-banner .message-close-button:focus,
+.ayvon-banner.ayvon-banner .message-expand-button:hover, .ayvon-banner.ayvon-banner .message-expand-button:focus,
+.ayvon-banner.ayvon-banner .notification-button:hover, .ayvon-banner.ayvon-banner .notification-button:focus { background-color: rgba(255, 255, 255, 0.24); }
+.ayvon-banner.ayvon-banner .message-title { font-weight: 600; }
+.ayvon-banner.ayvon-banner .notification-buttons-bin { spacing: 6px; }

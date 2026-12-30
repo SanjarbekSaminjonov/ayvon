@@ -1,5 +1,3 @@
-import Clutter from 'gi://Clutter';
-
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 /**
@@ -33,26 +31,20 @@ export class ClockMover {
         // Not in the centre: hidden, or already moved by the user's own setup
         if (!clock || clock.get_parent() !== center)
             return;
-        this._home ??= {
-            index: center.get_children().indexOf(clock),
-            bannerAlignment: Main.messageTray.bannerAlignment,
-        };
+        this._home ??= {index: center.get_children().indexOf(clock)};
         center.remove_child(clock);
         const workspaces = Main.panel.statusArea.activities?.container;
         if (workspaces?.get_parent() === left)
             left.insert_child_above(clock, workspaces);
         else
             left.insert_child_at_index(clock, 0);
-        // Notifications would otherwise pop up over the notch
-        Main.messageTray.bannerAlignment = Clutter.ActorAlign.END;
     }
 
     _restore() {
         if (!this._home)
             return;
-        const {index, bannerAlignment} = this._home;
+        const {index} = this._home;
         this._home = null;
-        Main.messageTray.bannerAlignment = bannerAlignment;
 
         const {_leftBox: left, _centerBox: center} = Main.panel;
         const clock = this._clock;

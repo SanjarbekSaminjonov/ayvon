@@ -283,6 +283,12 @@ msgstr "Soatni chapga ko'chirish"
 msgid "It returns to the centre when this or the extension is turned off"
 msgstr "Bu yoki kengaytmaning o'zi o'chirilsa, soat o'rtaga qaytadi"
 
+msgid "Notifications from the notch"
+msgstr "Bildirishnomalar notchdan chiqsin"
+
+msgid "Otherwise they appear next to it"
+msgstr "Aks holda ular notchning yonida chiqadi"
+
 msgid "Open on hover"
 msgstr "Sichqoncha borganda ochilsin"
 

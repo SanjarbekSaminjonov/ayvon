@@ -22,6 +22,8 @@ that starts within an hour, or the weather and system status.
 
 When headphones, a phone or the like connect, their name and battery are shown for a moment.
 
+Notifications slide out of the notch as well. They can be kept separate in the settings.
+
 The clock moves to the left side of the top bar to make room for the notch. It returns to
 its place when the extension is disabled or removed, and can be kept in the centre in the
 settings.
@@ -52,80 +54,50 @@ Requires GNOME Shell 46 (Ubuntu 24.04) or 50 (Ubuntu 26.04).
    gnome-extensions install --force ayvon@sanjarbeksaminjonov.github.io.shell-extension.zip
    ```
 
-3. Log out and back in, then turn it on:
+3. Log out and back in, so that GNOME Shell finds the new extension, then turn it on:
 
    ```sh
    gnome-extensions enable ayvon@sanjarbeksaminjonov.github.io
    ```
 
-GNOME Shell only looks for new extensions when you log in. To skip logging out in step 3,
-press `Alt`+`F2`, type `lg`, press `Enter`, then paste this line into the console that opens
-and press `Enter`. `Esc` closes the console.
+### Without logging out
+
+Instead of step 3, press `Alt`+`F2`, type `lg` and press `Enter`. Paste this line into the
+console that opens and press `Enter`. `Esc` closes the console.
 
 ```js
-const id = 'ayvon@sanjarbeksaminjonov.github.io', dir = Gio.File.new_for_path(`${global.userdatadir}/extensions/${id}`), manager = Main.extensionManager; manager.loadExtension(manager.createExtensionObject(id, dir, 2)); manager.enableExtension(id)
+const id = "ayvon@sanjarbeksaminjonov.github.io", manager = Main.extensionManager; if (!manager.lookup(id)) await manager.loadExtension(manager.createExtensionObject(id, Gio.File.new_for_path(`${global.userdatadir}/extensions/${id}`), 2)); manager.enableExtension(id)
 ```
+
+This is only for the first installation: updates never need it.
+
+### From source
 
 To build the `.zip` yourself, run `python3 build.py`; it ends up in `dist/`.
 
 ## Updating
 
-To see which version is installed:
-
-```sh
-grep version-name ~/.local/share/gnome-shell/extensions/ayvon@sanjarbeksaminjonov.github.io/metadata.json
-```
-
-After an update without logging out, GNOME Shell itself (`gnome-extensions info`, Extension
-Manager) shows the old number until you next log in, but the new version is running.
-
-### Automatically (1.2.0 and later)
-
 Nothing to do: once a day Ayvon looks for a new release on GitHub, installs it and starts it
 right away, without logging out. It first checks that the release supports your GNOME Shell
 and that the download has the checksum published with it.
 
-To update right away, press *Update now* in the settings (1.4.0 and later). This also works
-when automatic updates are turned off.
+To update right away, press *Update now* in the settings, which also show the installed
+version. This works when automatic updates are turned off, too.
 
-### By hand (1.2.0 and later)
-
-Download the new `.zip`, then install it and turn the extension off and on. Without the
-pause in between, GNOME Shell sometimes leaves it off.
+To update by hand, install the new `.zip` as in step 2 above, then turn the extension off and
+on. Without the pause in between, GNOME Shell sometimes leaves it off.
 
 ```sh
-gnome-extensions install --force ayvon@sanjarbeksaminjonov.github.io.shell-extension.zip
 gnome-extensions disable ayvon@sanjarbeksaminjonov.github.io
 sleep 1
 gnome-extensions enable ayvon@sanjarbeksaminjonov.github.io
 ```
 
-### From 1.0.0 or 1.1.0
+Until you next log in, `gnome-extensions info` and Extension Manager show the old version
+number, although the new version is running.
 
-These versions cannot update themselves, and GNOME Shell keeps their code in memory until you
-log out, even if you remove the extension first. Install the new `.zip`:
-
-```sh
-gnome-extensions install --force ayvon@sanjarbeksaminjonov.github.io.shell-extension.zip
-```
-
-Then do one of these, only this once:
-
-- **Log out and back in.** This always works.
-- **On X11**, press `Alt`+`F2`, type `r` and press `Enter`. GNOME Shell restarts and your
-  windows stay open. `echo $XDG_SESSION_TYPE` tells whether you are on X11 or Wayland.
-- **On Wayland, without logging out**, copy the loader under a new name:
-
-  ```sh
-  cd ~/.local/share/gnome-shell/extensions/ayvon@sanjarbeksaminjonov.github.io && cp extension.js loader.js
-  ```
-
-  Then press `Alt`+`F2`, type `lg`, press `Enter`, paste this line into the console that
-  opens and press `Enter`. `Esc` closes the console.
-
-  ```js
-  const ext = Main.extensionManager.lookup('ayvon@sanjarbeksaminjonov.github.io'), {default: Ayvon} = await import(`${ext.dir.get_uri()}/loader.js`); ext.stateObj.disable(); ext.stateObj = new Ayvon({...ext.metadata, dir: ext.dir, path: ext.path}); ext.stateObj.restart()
-  ```
+Versions 1.0.0 and 1.1.0 cannot update themselves: install the new `.zip`, then log out and
+back in once.
 
 ## Releasing
 

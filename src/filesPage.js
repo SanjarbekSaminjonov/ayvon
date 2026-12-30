@@ -8,7 +8,7 @@ import St from 'gi://St';
 import {gettext as _, ngettext} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {fileName} from './store.js';
-import {CENTER, column, icon, iconButton, label, pillButton, row, setEnabled, setStyleClass} from './ui.js';
+import {CENTER, column, icon, iconButton, label, pillButton, px, row, setEnabled, setStyleClass} from './ui.js';
 
 const THUMB = 58;
 
@@ -21,7 +21,7 @@ class AyvonFileTile extends St.Button {
         this._file = Gio.File.new_for_uri(uri);
 
         const box = column('ayvon-tile-box', {x_align: CENTER});
-        this._preview = new St.Bin({width: 88, height: THUMB, x_align: CENTER, y_align: CENTER});
+        this._preview = new St.Bin({width: px(88), height: px(THUMB), x_align: CENTER, y_align: CENTER});
         this._preview.child = icon('text-x-generic-symbolic', 32);
         box.add_child(this._preview);
         const name = label(fileName(uri), 'ayvon-tile-name', {x_align: CENTER});
@@ -97,8 +97,8 @@ class AyvonFilesPage extends St.Widget {
         this._scroll.connect('scroll-event', (_a, event) => {
             const adjustment = this._scroll.hadjustment;
             const step = {
-                [Clutter.ScrollDirection.UP]: -60,
-                [Clutter.ScrollDirection.DOWN]: 60,
+                [Clutter.ScrollDirection.UP]: -px(60),
+                [Clutter.ScrollDirection.DOWN]: px(60),
             }[event.get_scroll_direction()];
             if (!step)
                 return Clutter.EVENT_PROPAGATE;
