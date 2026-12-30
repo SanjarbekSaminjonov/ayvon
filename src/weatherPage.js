@@ -138,7 +138,9 @@ class AyvonWeatherPage extends St.Widget {
         this._empty.visible = !data && !this._picker;
         this._box.visible = !!data && !this._picker;
         if (!data) {
-            this._chooseButton.visible = enabled && !city;
+            // Also when loading fails, or a wrong city could never be changed
+            this._chooseButton.visible = enabled && !(city && loading);
+            this._chooseButton.label = city ? _('Change the city') : _('Choose a city');
             if (!enabled)
                 this._emptyText.text = _('Weather is turned off in the settings');
             else if (!city)

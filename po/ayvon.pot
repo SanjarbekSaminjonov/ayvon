@@ -349,9 +349,6 @@ msgstr ""
 msgid "Could not search, check the connection"
 msgstr ""
 
-msgid "Click its name on the weather page to change it"
-msgstr ""
-
 msgid "Updates"
 msgstr ""
 
@@ -378,3 +375,12 @@ msgid "%d minute is up. Take a short break."
 msgid_plural "%d minutes are up. Take a short break."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Graphics"
+msgstr ""
+
+msgid "Asleep"
+msgstr ""
+
+msgid "Settings"
+msgstr ""

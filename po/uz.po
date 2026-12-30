@@ -349,9 +349,6 @@ msgstr "Bunday shahar topilmadi"
 msgid "Could not search, check the connection"
 msgstr "Qidirib bo'lmadi, internetni tekshiring"
 
-msgid "Click its name on the weather page to change it"
-msgstr "Almashtirish uchun ob-havo sahifasida shahar nomini bosing"
-
 msgid "Updates"
 msgstr "Yangilanishlar"
 
@@ -375,3 +372,12 @@ msgstr[0] "%d ta fayl nusxalandi"
 msgid "%d minute is up. Take a short break."
 msgid_plural "%d minutes are up. Take a short break."
 msgstr[0] "%d daqiqa o'tdi. Biroz dam oling."
+
+msgid "Graphics"
+msgstr "Videokarta"
+
+msgid "Asleep"
+msgstr "Uyquda"
+
+msgid "Settings"
+msgstr "Sozlamalar"

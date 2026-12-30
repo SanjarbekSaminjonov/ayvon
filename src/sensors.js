@@ -8,7 +8,8 @@ export function read(path) {
     }
 }
 
-function list(dir) {
+/** Names in a directory, empty when there is no such directory. */
+export function list(dir) {
     const names = [];
     try {
         const d = GLib.Dir.open(dir, 0);

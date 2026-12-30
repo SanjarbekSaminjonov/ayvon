@@ -100,6 +100,10 @@
 /* --- System status --- */
 .ayvon-stat { spacing: 1px; }
 .ayvon-stat-value { font-size: 19pt; font-weight: 600; font-feature-settings: "tnum"; }
+.ayvon-stats-narrow .ayvon-stat-value { font-size: 15pt; }
+.ayvon-gpus { spacing: 22px; }
+.ayvon-gpu { spacing: 6px; }
+.ayvon-gpu-value { font-weight: 600; font-feature-settings: "tnum"; }
 .ayvon-net { font-feature-settings: "tnum"; }
 
 /* --- Weather --- */

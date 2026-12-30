@@ -15,7 +15,7 @@ that starts within an hour, or the weather and system status.
 - Focus timer
 - Weather and air quality for the city you choose, in °C or °F
 - Calendar events
-- System status
+- System status: processor, graphics cards, memory, battery, disk and network
 
 The clock moves to the left side of the top bar to make room for the notch. It returns to
 its place when the extension is disabled or removed, and can be kept in the centre in the
@@ -123,8 +123,8 @@ Then do one of these, only this once:
 Raise `version-name` in `metadata.json`, commit it, then push a matching tag:
 
 ```sh
-git tag -a v1.3.0 -m "Ayvon 1.3.0"
-git push origin main v1.3.0
+git tag -a v1.4.0 -m "Ayvon 1.4.0"
+git push origin main v1.4.0
 ```
 
 GitHub Actions builds the `.zip` and publishes the release. Everyone with automatic updates

@@ -96,8 +96,8 @@ export class Weather extends Signals.EventEmitter {
         this._units = new Gio.Settings({schema_id: 'org.gnome.GWeather4'});
         const update = () => {
             this._readCity();
+            this.refresh(); // first, so that the page shows that it is loading
             this.emit('changed');
-            this.refresh();
         };
         this._settings.connectObject('changed::show-weather', update, 'changed::weather-city', update,
             'changed::temperature-unit', () => this.emit('changed'), this);

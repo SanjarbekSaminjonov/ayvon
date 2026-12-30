@@ -5,11 +5,19 @@ import St from 'gi://St';
 
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {GpuMeter} from './gpu.js';
 import {CpuMeter, memory, read, Sensors} from './sensors.js';
 import {CENTER, column, label, makeVertical, row} from './ui.js';
 
 const INTERVAL = 1500;
 const HISTORY = 60;
+const MAX_WARM = 3; // with more graphics cards there is no room for their temperatures
+
+/** "12% · 45°", without what is unknown. */
+function load(usage, temperature) {
+    return [usage === null ? null : `${Math.round(usage * 100)}%`, temperature === null ? null : `${temperature}°`]
+        .filter(part => part !== null).join(' · ') || '–';
+}
 
 function rate(bytes) {
     if (bytes >= 1e6)
@@ -28,6 +36,7 @@ class AyvonStatsPage extends St.BoxLayout {
         makeVertical(this);
         this._sensors = new Sensors();
         this._meter = new CpuMeter();
+        this._gpus = new GpuMeter();
         this._history = [];
         this._timeoutId = 0;
 
@@ -43,11 +52,18 @@ class AyvonStatsPage extends St.BoxLayout {
             return value;
         };
         this._cpu = stat(_('Processor'));
+        const names = this._gpus.names;
+        // One card fits among the others, more get a line of their own
+        this._gpuValues = names.length === 1 ? [stat(_('Graphics'))] : [];
         this._memory = stat(_('Memory'));
         if (this._sensors.battery !== null)
             this._batteryValue = stat(_('Battery'));
         this._disk = stat(_('Free space'));
+        if (values.get_n_children() > 4)
+            values.add_style_class_name('ayvon-stats-narrow');
         this.add_child(values);
+        if (names.length > 1)
+            this.add_child(this._buildGpus(names));
 
         this._graph = new St.DrawingArea({style_class: 'ayvon-accent', x_expand: true, height: 38});
         this._graph.connect('repaint', () => this._draw());
@@ -56,7 +72,23 @@ class AyvonStatsPage extends St.BoxLayout {
         this.add_child(this._net);
 
         this.connect('notify::mapped', () => this._syncPolling());
-        this.connect('destroy', () => this._stop());
+        this.connect('destroy', () => {
+            this._stop();
+            this._gpus.destroy();
+        });
+    }
+
+    _buildGpus(names) {
+        const line = row('ayvon-gpus', {x_align: CENTER});
+        for (const name of names) {
+            const box = row('ayvon-gpu');
+            box.add_child(label(name, 'ayvon-dim', {y_align: CENTER}));
+            const value = label('–', 'ayvon-gpu-value', {y_align: CENTER});
+            box.add_child(value);
+            line.add_child(box);
+            this._gpuValues.push(value);
+        }
+        return line;
     }
 
     _syncPolling() {
@@ -68,6 +100,7 @@ class AyvonStatsPage extends St.BoxLayout {
             return;
         // Readings from the last time the page was open are out of date
         this._meter.reset();
+        this._gpus.reset();
         this._lastNet = null;
         this._update();
         this._timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => {
@@ -89,8 +122,7 @@ class AyvonStatsPage extends St.BoxLayout {
     _update() {
         const cpu = this._meter.sample();
         if (cpu !== null) {
-            const {temperature} = this._sensors;
-            this._cpu.text = `${Math.round(cpu * 100)}%${temperature === null ? '' : ` · ${temperature}°`}`;
+            this._cpu.text = load(cpu, this._sensors.temperature);
             this._history.push(cpu);
             this._history = this._history.slice(-HISTORY);
             this._graph.queue_repaint();
@@ -117,6 +149,27 @@ class AyvonStatsPage extends St.BoxLayout {
         this._lastNet = {rx, tx, now};
 
         this._updateDisk();
+        this._updateGpus().catch(e => {
+            if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+                logError(e);
+        });
+    }
+
+    async _updateGpus() {
+        if (!this._gpuValues.length || this._askingGpus)
+            return;
+        this._askingGpus = true;
+        try {
+            const readings = await this._gpus.sample();
+            if (!this._timeoutId)
+                return; // closed or destroyed meanwhile
+            readings.forEach(({asleep, usage, temperature}, i) => {
+                this._gpuValues[i].text = asleep ? _('Asleep')
+                    : load(usage, readings.length > MAX_WARM ? null : temperature);
+            });
+        } finally {
+            this._askingGpus = false;
+        }
     }
 
     _updateDisk() {

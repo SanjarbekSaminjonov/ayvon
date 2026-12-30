@@ -35,6 +35,7 @@ export class Ayvon {
             media: this._media,
             covers: this._covers,
             weather: this._weather,
+            openSettings: () => extension.openPreferences(),
         });
         this._clock = new ClockMover(this._settings);
 

@@ -36,6 +36,7 @@ const MUSIC_HOLD = 4000;
 const IDLE_INTERVAL = 3000;
 const FACE_TICKS = 3; // weather and system status take turns every 9 seconds
 const ALERT = '#ff7a5c';
+const SETTINGS_WIDTH = 44; // the button with the space before it, see the stylesheet
 
 // Titles are translated when the notch is built
 const TABS = [
@@ -74,7 +75,7 @@ function ear(left) {
 
 export const Notch = GObject.registerClass(
 class AyvonNotch extends St.Widget {
-    _init({settings, store, shelf, timer, media, covers, weather}) {
+    _init({settings, store, shelf, timer, media, covers, weather, openSettings}) {
         super._init({name: 'ayvonNotch', layout_manager: new Clutter.BinLayout()});
         this._settings = settings;
         this._shelf = shelf;
@@ -131,6 +132,7 @@ class AyvonNotch extends St.Widget {
         this._buildFull({
             store, shelf, timer, media, covers, weather,
             close: () => this.close(),
+            openSettings,
             reopen: () => this.open('files', true),
             peek: (...args) => this.peek(...args),
             startTyping: entry => this._startTyping(entry),
@@ -281,6 +283,12 @@ class AyvonNotch extends St.Widget {
             this._pages[name].visible = false;
             stack.add_child(this._pages[name]);
         });
+        header.add_child(iconButton('emblem-system-symbolic', 18, _('Settings'), () => {
+            this.close();
+            context.openSettings();
+        }, 'ayvon-tab'));
+        // Back to the middle, from where the settings button has pushed it
+        this._heading.translation_x = SETTINGS_WIDTH / 2;
         this._full.add_child(header);
         this._full.add_child(stack);
         this._centered(this._full);
@@ -754,6 +762,7 @@ class AyvonNotch extends St.Widget {
     }
 
     _onDestroy() {
+        this._growth.remove_transition('value'); // would resize what is already gone
         this._cancelHover();
         this._clearPeek();
         this._clearHold();
