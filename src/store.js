@@ -7,6 +7,7 @@ const DEFAULTS = {
     version: null, // that ran last
     checkedAt: 0, // when the last search for updates succeeded
     weather: null, // last forecast, so that unlocking the screen does not refetch it
+    secondWeather: null, // the same for the second city
 };
 
 /** Keeps the state in ~/.local/share/ayvon/state.json. */

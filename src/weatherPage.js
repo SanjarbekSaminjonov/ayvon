@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -9,7 +10,7 @@ import {
 } from 'resource:///org/gnome/shell/misc/dateUtils.js';
 
 import {CityPicker} from './cityPicker.js';
-import {CENTER, column, icon, label, pillButton, row, setStyleClass} from './ui.js';
+import {CENTER, column, icon, iconButton, label, pillButton, row, setStyleClass} from './ui.js';
 import {describeAir, describeCode} from './weather.js';
 
 const RAIN_FROM = 20; // percent; lower chances are hidden unless the code itself means rain
@@ -18,6 +19,35 @@ const WET_CODE = 51; // WMO codes from here on are precipitation
 /** Local time of the city, in the user's 12 or 24 hour format. */
 const clock = time => formatClock(new Date(time), {timeOnly: true});
 
+/** Button of a city: opens its forecast, or lets another one be chosen when that is open. */
+const CityChip = GObject.registerClass(
+class AyvonCityChip extends St.Button {
+    _init(onClick) {
+        const box = row('ayvon-city-name');
+        super._init({style_class: 'ayvon-city', child: box, can_focus: true});
+        this._icon = icon('', 14);
+        this._name = label('', 'ayvon-city-text');
+        this._name.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        this._value = label('', 'ayvon-city-value');
+        this._arrow = icon('pan-down-symbolic', 13);
+        for (const actor of [this._icon, this._name, this._value, this._arrow])
+            box.add_child(actor);
+        this.connect('clicked', onClick);
+    }
+
+    /** @param {string} value - temperature, for a city that is not open */
+    setPlace({city, data, loading}, active, value) {
+        this._name.text = city.name;
+        this._icon.icon_name = active ? 'mark-location-symbolic'
+            : data ? describeCode(data.code, data.isDay)[0]
+                : loading ? 'content-loading-symbolic' : 'dialog-warning-symbolic';
+        this._value.text = value;
+        this._value.visible = !active && !!value;
+        this._arrow.visible = active;
+        this.accessible_name = active ? _('Change the city') : [city.name, value].filter(Boolean).join(' ');
+    }
+});
+
 export const WeatherPage = GObject.registerClass(
 class AyvonWeatherPage extends St.Widget {
     _init({weather, startTyping, stopTyping}) {
@@ -25,17 +55,18 @@ class AyvonWeatherPage extends St.Widget {
         this._weather = weather;
         this._startTyping = startTyping;
         this._stopTyping = stopTyping;
+        this._wanted = 0; // which of the cities to show
 
         this._empty = column('ayvon-empty', {x_align: CENTER, y_align: CENTER});
         this._empty.add_child(icon('weather-few-clouds-symbolic', 34, {x_align: CENTER, style_class: 'ayvon-accent'}));
         this._emptyText = label('', 'ayvon-title', {x_align: CENTER});
         this._empty.add_child(this._emptyText);
-        this._chooseButton = pillButton(_('Choose a city'), () => this._openPicker());
+        this._chooseButton = pillButton(_('Choose a city'), () => this._openPicker(0));
         this._empty.add_child(this._chooseButton);
         this.add_child(this._empty);
 
         this._box = column('ayvon-page ayvon-weather', {x_expand: true, y_expand: true});
-        const top = row('ayvon-weather-top', {x_expand: true});
+        const top = this._top = row('ayvon-weather-top', {x_expand: true});
         this._icon = icon('', 50, {style_class: 'ayvon-accent'});
         this._temperature = label('', 'ayvon-weather-now');
         const text = column('ayvon-event-text', {x_expand: true, y_align: CENTER});
@@ -56,16 +87,11 @@ class AyvonWeatherPage extends St.Widget {
         this._box.add_child(this._forecast);
 
         const footer = row('ayvon-weather-footer', {x_align: CENTER});
-        const city = row('ayvon-city-name');
-        city.add_child(icon('mark-location-symbolic', 13));
-        this._cityName = label('', null);
-        city.add_child(this._cityName);
-        city.add_child(icon('pan-down-symbolic', 13));
-        this._cityButton = new St.Button({
-            style_class: 'ayvon-city', child: city, can_focus: true, accessible_name: _('Change the city'),
-        });
-        this._cityButton.connect('clicked', () => this._openPicker());
-        footer.add_child(this._cityButton);
+        this._chips = weather.places.map((_place, i) => new CityChip(() => this._onChip(i)));
+        this._addButton = iconButton('list-add-symbolic', 13, _('Add a second city'),
+            () => this._openPicker(1), 'ayvon-city');
+        for (const actor of [...this._chips, this._addButton])
+            footer.add_child(actor);
         // Attribution is required by the Open-Meteo licence (CC BY 4.0)
         this._source = label('', 'ayvon-credit');
         footer.add_child(this._source);
@@ -76,7 +102,8 @@ class AyvonWeatherPage extends St.Widget {
         this.connect('destroy', () => weather.disconnect(id));
         this.connect('notify::mapped', () => {
             if (this.mapped) {
-                weather.refresh();
+                this._wanted = 0; // the one in the collapsed notch
+                weather.refreshAll();
                 this._sync();
             } else if (this._picker && !this._closeId && !this._destroyed) {
                 // Not from inside the signal: the actors are still being unmapped
@@ -106,14 +133,36 @@ class AyvonWeatherPage extends St.Widget {
         return units;
     }
 
-    _openPicker() {
+    /** The city that is shown: the wanted one, unless only the other has data. */
+    get _index() {
+        const {places} = this._weather;
+        return places[this._wanted].data || !places[1 - this._wanted].data ? this._wanted : 1 - this._wanted;
+    }
+
+    _onChip(index) {
+        const {data, loading} = this._weather.places[index];
+        if (index === this._index || !data && !loading) {
+            this._openPicker(index);
+            return;
+        }
+        this._wanted = index;
+        this._sync();
+        for (const actor of [this._top, this._forecast]) {
+            actor.opacity = 0;
+            actor.ease({opacity: 255, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        }
+    }
+
+    _openPicker(index) {
         if (this._picker)
             return;
+        const none = index ? _('Show only one city') : _('Same as in GNOME Weather');
         this._picker = new CityPicker({
-            canReset: this._weather.hasOwnCity,
+            none: this._weather.hasOwnCity(index) ? none : null,
             choose: city => {
+                this._wanted = city ? index : 0;
                 this.goBack();
-                this._weather.setCity(city?.name, city?.latitude, city?.longitude);
+                this._weather.setCity(index, city);
             },
             cancel: () => this.goBack(),
         });
@@ -134,7 +183,9 @@ class AyvonWeatherPage extends St.Widget {
     }
 
     _sync() {
-        const {data, city, enabled, loading, fahrenheit} = this._weather;
+        const {places, enabled, fahrenheit} = this._weather;
+        const index = this._index;
+        const {data, city, loading} = places[index];
         this._empty.visible = !data && !this._picker;
         this._box.visible = !!data && !this._picker;
         if (!data) {
@@ -168,7 +219,15 @@ class AyvonWeatherPage extends St.Widget {
             this._air.text = _('Air quality %d: %s').format(data.aqi, verdict);
             this._air.style = `color: ${color};`;
         }
-        this._cityName.text = city.name;
+        this._chips.forEach((chip, i) => {
+            const place = places[i];
+            chip.visible = !!place.city;
+            if (!place.city)
+                return;
+            chip.setPlace(place, i === index, place.data ? degrees(place.data.temperature) : '');
+            setStyleClass(chip, 'ayvon-city-active', i === index && !!places[1 - i].city);
+        });
+        this._addButton.visible = !places[1].city;
         this._source.text = `${clock(data.time)}  ·  Open-Meteo.com`;
 
         this._forecast.destroy_all_children();

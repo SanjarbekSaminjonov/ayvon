@@ -455,3 +455,15 @@ msgid "and %d more"
 msgid_plural "and %d more"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Add a second city"
+msgstr ""
+
+msgid "Show only one city"
+msgstr ""
+
+msgid "Second city"
+msgstr ""
+
+msgid "None"
+msgstr ""

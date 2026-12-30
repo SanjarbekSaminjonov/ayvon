@@ -141,7 +141,10 @@
 .ayvon-weather-footer { spacing: 8px; }
 .ayvon-city { padding: 2px 9px; border-radius: 12px; font-size: 9.5pt; font-weight: 600; color: rgba(255, 255, 255, 0.85); background-color: rgba(255, 255, 255, 0.08); transition-duration: 120ms; }
 .ayvon-city:hover, .ayvon-city:focus { background-color: rgba(255, 255, 255, 0.18); }
+.ayvon-city-active { background-color: rgba(255, 255, 255, 0.18); }
 .ayvon-city-name { spacing: 5px; }
+.ayvon-city-text { max-width: 105px; }
+.ayvon-city-value { font-feature-settings: "tnum"; color: #ed7248; color: st-lighten(-st-accent-color, 15%); }
 .ayvon-forecast { spacing: 2px; }
 .ayvon-divider { background-color: rgba(255, 255, 255, 0.14); }
 .ayvon-slot { spacing: 3px; }

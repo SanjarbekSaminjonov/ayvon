@@ -15,7 +15,7 @@ that starts within an hour, or the weather and system status.
 - Clipboard: the text, links, colours, images and files you copied lately, with search.
   It is off until you turn it on. `Super`+`C` opens it, `Enter` copies the first match
 - Focus timer
-- Weather and air quality for the city you choose, in °C or °F
+- Weather and air quality for one or two cities you choose, in °C or °F
 - Calendar events
 - System status: processor, graphics cards, memory, battery, disk, network and
   the batteries of connected devices such as headphones and mice
@@ -28,7 +28,7 @@ settings.
 
 ## Privacy
 
-- **Weather**: the coordinates of the chosen city, rounded to about 1 km, are sent to
+- **Weather**: the coordinates of the chosen cities, rounded to about 1 km, are sent to
   [Open-Meteo](https://open-meteo.com) (CC BY 4.0), and so is what you type when searching
   for a city. Weather can be turned off.
 - **Updates**: once a day Ayvon asks GitHub for the latest release. This can be turned off.
@@ -132,8 +132,8 @@ Then do one of these, only this once:
 Raise `version-name` in `metadata.json`, commit it, then push a matching tag:
 
 ```sh
-git tag -a v1.6.0 -m "Ayvon 1.6.0"
-git push origin main v1.6.0
+git tag -a v1.7.0 -m "Ayvon 1.7.0"
+git push origin main v1.7.0
 ```
 
 GitHub Actions builds the `.zip` and publishes the release. Everyone with automatic updates

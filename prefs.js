@@ -56,7 +56,8 @@ export default class AyvonPreferences extends ExtensionPreferences {
             description: _('The approximate location of the city is sent to Open-Meteo.com'),
         });
         weather.add(this._switchRow(settings, 'show-weather', _('Show the weather'), ''));
-        weather.add(this._cityRow(settings));
+        weather.add(this._cityRow(settings, 'weather-city', _('City'), _('Same as in GNOME Weather')));
+        weather.add(this._cityRow(settings, 'second-weather-city', _('Second city'), _('None')));
         weather.add(this._unitRow(settings));
         page.add(weather);
 
@@ -77,8 +78,14 @@ export default class AyvonPreferences extends ExtensionPreferences {
 
     /** The extension does the work, see src/updater.js for what is written to the key. */
     _updateRow(settings, window) {
-        const title = version => _('Version %s').replace('%s', version);
-        const row = new Adw.ActionRow({title: title(this.metadata['version-name'])});
+        const row = new Adw.ActionRow();
+        const showVersion = () => {
+            // Not this.metadata: the shell keeps what it has read at login, also after an update
+            const [, bytes] = GLib.file_get_contents(`${this.path}/metadata.json`);
+            const metadata = JSON.parse(new TextDecoder().decode(bytes));
+            row.title = _('Version %s').replace('%s', metadata['version-name']);
+        };
+        showVersion();
         const button = new Gtk.Button({label: _('Update now'), valign: Gtk.Align.CENTER});
         row.add_suffix(button);
 
@@ -102,8 +109,8 @@ export default class AyvonPreferences extends ExtensionPreferences {
             button.sensitive = !['requested', 'checking'].includes(status);
             if (status !== 'requested')
                 stopWaiting();
-            if (status === 'installed')
-                row.title = title(version);
+            if (!['requested', 'checking'].includes(status))
+                showVersion(); // it may also have been updated on its own
             row.subtitle = {
                 requested: _('Looking for a new version…'),
                 checking: _('Looking for a new version…'),
@@ -189,18 +196,19 @@ export default class AyvonPreferences extends ExtensionPreferences {
     }
 
     /** The same choice as on the weather page. */
-    _cityRow(settings) {
-        const row = new Adw.ExpanderRow({title: _('City')});
+    /** @param {string} none - what it means when no city is chosen */
+    _cityRow(settings, key, title, none) {
+        const row = new Adw.ExpanderRow({title});
         settings.bind('show-weather', row, 'sensitive', Gio.SettingsBindFlags.GET);
         const sync = () => {
-            const [name] = settings.get_value('weather-city').deepUnpack();
-            row.subtitle = GLib.markup_escape_text(name || _('Same as in GNOME Weather'), -1);
+            const [name] = settings.get_value(key).deepUnpack();
+            row.subtitle = GLib.markup_escape_text(name || none, -1);
         };
-        settings.connect('changed::weather-city', sync);
+        settings.connect(`changed::${key}`, sync);
         sync();
 
         const choose = (name, latitude, longitude) => {
-            settings.set_value('weather-city', new GLib.Variant('(sdd)', [name, latitude, longitude]));
+            settings.set_value(key, new GLib.Variant('(sdd)', [name, latitude, longitude]));
             row.expanded = false;
         };
         const search = new Gtk.SearchEntry({
@@ -208,7 +216,7 @@ export default class AyvonPreferences extends ExtensionPreferences {
             margin_top: 8, margin_bottom: 8, margin_start: 12, margin_end: 12,
         });
         row.add_row(new Adw.PreferencesRow({child: search, activatable: false}));
-        const same = new Adw.ActionRow({title: _('Same as in GNOME Weather'), activatable: true});
+        const same = new Adw.ActionRow({title: none, activatable: true});
         same.connect('activated', () => choose('', 0, 0));
         row.add_row(same);
 

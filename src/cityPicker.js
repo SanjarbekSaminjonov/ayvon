@@ -17,15 +17,15 @@ export const CityPicker = GObject.registerClass(
 class AyvonCityPicker extends St.BoxLayout {
     /**
      * @param {object} params
-     * @param {boolean} params.canReset - offer the city of GNOME Weather
-     * @param {Function} params.choose - gets the chosen city, or null for the one of GNOME Weather
+     * @param {?string} params.none - text of the choice without a city, if there is one
+     * @param {Function} params.choose - gets the chosen city, or null
      * @param {Function} params.cancel
      */
-    _init({canReset, choose, cancel}) {
+    _init({none, choose, cancel}) {
         super._init({style_class: 'ayvon-page', x_expand: true, y_expand: true});
         makeVertical(this);
         this._choose = choose;
-        this._canReset = canReset;
+        this._none = none;
         this._session = createSession();
         this._searchId = 0;
 
@@ -105,8 +105,8 @@ class AyvonCityPicker extends St.BoxLayout {
             this._results.add_child(this._result(city.name, city.region, () => this._choose(city)));
         if (message)
             this._results.add_child(label(message, 'ayvon-dim', {x_expand: true, y_expand: true, x_align: CENTER}));
-        else if (!cities.length && !this.entry.text && this._canReset)
-            this._results.add_child(this._result(_('Same as in GNOME Weather'), '', () => this._choose(null)));
+        else if (!cities.length && !this.entry.text && this._none)
+            this._results.add_child(this._result(this._none, '', () => this._choose(null)));
     }
 
     _result(name, region, onClick) {

@@ -451,3 +451,15 @@ msgstr "Nusxalanganlarni eslab qolish"
 msgid "and %d more"
 msgid_plural "and %d more"
 msgstr[0] "yana %d ta"
+
+msgid "Add a second city"
+msgstr "Ikkinchi shaharni qo'shish"
+
+msgid "Show only one city"
+msgstr "Faqat bitta shaharni ko'rsatish"
+
+msgid "Second city"
+msgstr "Ikkinchi shahar"
+
+msgid "None"
+msgstr "Yo'q"

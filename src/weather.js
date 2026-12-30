@@ -79,64 +79,36 @@ export function describeAir(aqi) {
     return [_('hazardous'), '#ff5c7a'];
 }
 
-/**
- * Forecast from Open-Meteo for the chosen city, or else for the first city of GNOME
- * Weather. The data is in °C and km/h, and converted when it is shown.
- *
- * Has no timer of its own: whatever is on screen calls refresh(), which only sends
- * a request when the data is old enough. This also covers waking up from sleep.
- */
-export class Weather extends Signals.EventEmitter {
-    constructor(store, settings) {
-        super();
+/** The forecast for one city. The data is in °C and km/h, and converted when it is shown. */
+class Forecast {
+    /**
+     * @param {object} params
+     * @param {object} params.store
+     * @param {string} params.slot - where in the store the last answer is kept
+     * @param {Soup.Session} params.session
+     * @param {Function} params.changed
+     */
+    constructor({store, slot, session, changed}) {
         this._store = store;
-        this._settings = settings;
-        this._session = createSession();
-        this._shellSettings = new Gio.Settings({schema_id: 'org.gnome.shell.weather'});
-        this._units = new Gio.Settings({schema_id: 'org.gnome.GWeather4'});
-        const update = () => {
-            this._readCity();
-            this.refresh(); // first, so that the page shows that it is loading
-            this.emit('changed');
-        };
-        this._settings.connectObject('changed::show-weather', update, 'changed::weather-city', update,
-            'changed::temperature-unit', () => this.emit('changed'), this);
-        this._shellSettings.connectObject('changed::locations', update, this);
-        this._units.connectObject('changed', () => this.emit('changed'), this);
-        this._readCity();
+        this._slot = slot;
+        this._session = session;
+        this._changed = changed;
+        this.setCity(null);
     }
 
-    get enabled() {
-        return this._settings.get_boolean('show-weather');
-    }
-
-    /** @returns {?Array} [name, latitude, longitude] */
-    _chosenCity() {
-        const own = this._settings.get_value('weather-city').deepUnpack();
-        if (own[0])
-            return own;
-        const [saved] = this._shellSettings.get_value('locations').deepUnpack();
-        const location = saved && GWeather.Location.get_world().deserialize(saved);
-        return location?.has_coords() ? [location.get_name(), ...location.get_coords()] : null;
-    }
-
-    _readCity() {
+    /** @param {?Array} chosen - [name, latitude, longitude] */
+    setCity(chosen) {
         this.city = null;
         this._nextAt = 0;
         this._failures = 0;
-        try {
-            const chosen = this.enabled ? this._chosenCity() : null;
-            if (chosen) {
-                // About 1 km: enough for a forecast without sending an exact place
-                const [latitude, longitude] = chosen.slice(1).map(c => c.toFixed(2));
-                this.city = {name: chosen[0], latitude, longitude};
-            }
-        } catch (e) {
-            console.warn(`Ayvon: could not read the city: ${e.message}`);
+        if (chosen) {
+            // About 1 km: enough for a forecast without sending an exact place
+            const [latitude, longitude] = chosen.slice(1).map(c => c.toFixed(2));
+            this.city = {name: chosen[0], latitude, longitude};
         }
-        const {weather} = this._store.data;
-        if (weather && weather.key === this._key)
-            this._nextAt = weather.fetchedAt + REFRESH;
+        const saved = this._store.data[this._slot];
+        if (saved && saved.key === this._key)
+            this._nextAt = saved.fetchedAt + REFRESH;
     }
 
     get _key() {
@@ -145,41 +117,9 @@ export class Weather extends Signals.EventEmitter {
 
     /** Latest forecast, null when missing or too old. */
     get data() {
-        const {weather} = this._store.data;
-        return weather && weather.key === this._key && Date.now() - weather.fetchedAt < STALE
-            ? weather : null;
-    }
-
-    /** Whether temperatures are shown in °F. */
-    get fahrenheit() {
-        const chosen = this._settings.get_string('temperature-unit');
-        return chosen === 'auto'
-            ? TemperatureUnit.to_real(this._units.get_enum('temperature-unit')) === TemperatureUnit.FAHRENHEIT
-            : chosen === 'fahrenheit';
-    }
-
-    set fahrenheit(value) {
-        this._settings.set_string('temperature-unit', value ? 'fahrenheit' : 'celsius');
-    }
-
-    /** Whether the user has picked a city here, not in GNOME Weather. */
-    get hasOwnCity() {
-        return !!this._settings.get_value('weather-city').deepUnpack()[0];
-    }
-
-    /** Without arguments goes back to the city of GNOME Weather. */
-    setCity(name = '', latitude = 0, longitude = 0) {
-        this._settings.set_value('weather-city', new GLib.Variant('(sdd)', [name, latitude, longitude]));
-    }
-
-    formatTemperature(celsius) {
-        const value = Math.round(this.fahrenheit ? celsius * 9 / 5 + 32 : celsius);
-        return `${value}°`.replace('-', '−');
-    }
-
-    formatWind(kmh) {
-        const [name, factor] = WIND_UNITS[this._units.get_enum('speed-unit')] ?? (this.fahrenheit ? MPH : KMH);
-        return `${Math.round(kmh * factor)} ${name}`;
+        const saved = this._store.data[this._slot];
+        return saved && saved.key === this._key && Date.now() - saved.fetchedAt < STALE
+            ? saved : null;
     }
 
     get loading() {
@@ -213,7 +153,7 @@ export class Weather extends Signals.EventEmitter {
         try {
             if (forecast.status === 'rejected')
                 throw forecast.reason;
-            this._store.data.weather = {
+            this._store.data[this._slot] = {
                 ...parse(forecast.value),
                 aqi: air.value?.current?.us_aqi ?? null,
                 key,
@@ -227,11 +167,132 @@ export class Weather extends Signals.EventEmitter {
             this._nextAt = Date.now() + minutes * MINUTE;
             console.warn(`Ayvon: no weather (${e.message}), next attempt in ${minutes} min`);
         }
-        this.emit('changed');
+        this._changed();
     }
 
     destroy() {
         this._destroyed = true;
+    }
+}
+
+const CITY_KEYS = ['weather-city', 'second-weather-city'];
+
+/**
+ * Weather from Open-Meteo for one or two cities. The first one, also shown in the collapsed
+ * notch, is the chosen city, or else the first city of GNOME Weather. The second is optional.
+ *
+ * Has no timer of its own: whatever is on screen calls refresh(), which only sends
+ * a request when the data is old enough. This also covers waking up from sleep.
+ */
+export class Weather extends Signals.EventEmitter {
+    constructor(store, settings) {
+        super();
+        this._settings = settings;
+        this._session = createSession();
+        this._shellSettings = new Gio.Settings({schema_id: 'org.gnome.shell.weather'});
+        this._units = new Gio.Settings({schema_id: 'org.gnome.GWeather4'});
+        const changed = () => this.emit('changed');
+        /** @type {Forecast[]} with city, data and loading */
+        this.places = ['weather', 'secondWeather'].map(slot =>
+            new Forecast({store, slot, session: this._session, changed}));
+
+        const update = (...indexes) => {
+            for (const i of indexes) {
+                this._readCity(i);
+                this.places[i].refresh(); // first, so that the page shows that it is loading
+            }
+            changed();
+        };
+        this._settings.connectObject('changed::show-weather', () => update(0, 1),
+            `changed::${CITY_KEYS[0]}`, () => update(0), `changed::${CITY_KEYS[1]}`, () => update(1),
+            'changed::temperature-unit', changed, this);
+        this._shellSettings.connectObject('changed::locations', () => update(0), this);
+        this._units.connectObject('changed', changed, this);
+        this._readCity(0);
+        this._readCity(1);
+    }
+
+    get enabled() {
+        return this._settings.get_boolean('show-weather');
+    }
+
+    /** @returns {?Array} [name, latitude, longitude] */
+    _chosenCity(index) {
+        const own = this._settings.get_value(CITY_KEYS[index]).deepUnpack();
+        if (own[0])
+            return own;
+        if (index)
+            return null;
+        const [saved] = this._shellSettings.get_value('locations').deepUnpack();
+        const location = saved && GWeather.Location.get_world().deserialize(saved);
+        return location?.has_coords() ? [location.get_name(), ...location.get_coords()] : null;
+    }
+
+    _readCity(index) {
+        let chosen = null;
+        try {
+            chosen = this.enabled ? this._chosenCity(index) : null;
+        } catch (e) {
+            console.warn(`Ayvon: could not read the city: ${e.message}`);
+        }
+        this.places[index].setCity(chosen);
+    }
+
+    get city() {
+        return this.places[0].city;
+    }
+
+    get data() {
+        return this.places[0].data;
+    }
+
+    /** Whether temperatures are shown in °F. */
+    get fahrenheit() {
+        const chosen = this._settings.get_string('temperature-unit');
+        return chosen === 'auto'
+            ? TemperatureUnit.to_real(this._units.get_enum('temperature-unit')) === TemperatureUnit.FAHRENHEIT
+            : chosen === 'fahrenheit';
+    }
+
+    set fahrenheit(value) {
+        this._settings.set_string('temperature-unit', value ? 'fahrenheit' : 'celsius');
+    }
+
+    /** Whether the user has picked this city here, not in GNOME Weather. */
+    hasOwnCity(index) {
+        return !!this._settings.get_value(CITY_KEYS[index]).deepUnpack()[0];
+    }
+
+    /**
+     * @param {number} index
+     * @param {?object} city - null goes back to the city of GNOME Weather, or to no second city
+     */
+    setCity(index, city) {
+        const {name, latitude, longitude} = city ?? {name: '', latitude: 0, longitude: 0};
+        this._settings.set_value(CITY_KEYS[index], new GLib.Variant('(sdd)', [name, latitude, longitude]));
+    }
+
+    formatTemperature(celsius) {
+        const value = Math.round(this.fahrenheit ? celsius * 9 / 5 + 32 : celsius);
+        return `${value}°`.replace('-', '−');
+    }
+
+    formatWind(kmh) {
+        const [name, factor] = WIND_UNITS[this._units.get_enum('speed-unit')] ?? (this.fahrenheit ? MPH : KMH);
+        return `${Math.round(kmh * factor)} ${name}`;
+    }
+
+    /** For the collapsed notch, which only shows the first city. */
+    refresh() {
+        this.places[0].refresh();
+    }
+
+    refreshAll() {
+        this.places.forEach(place => place.refresh());
+    }
+
+    destroy() {
+        this.places.forEach(place => place.destroy());
         this._settings.disconnectObject(this);
         this._shellSettings.disconnectObject(this);
         this._units.disconnectObject(this);

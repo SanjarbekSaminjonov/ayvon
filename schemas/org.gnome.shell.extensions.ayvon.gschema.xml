@@ -37,6 +37,11 @@
       <summary>City for the weather: name, latitude, longitude</summary>
       <description>When the name is empty, the first city of GNOME Weather is used.</description>
     </key>
+    <key name="second-weather-city" type="(sdd)">
+      <default>('', 0, 0)</default>
+      <summary>Second city for the weather: name, latitude, longitude</summary>
+      <description>Shown on the weather page only. There is none when the name is empty.</description>
+    </key>
     <key name="temperature-unit" type="s">
       <choices>
         <choice value="auto"/>
