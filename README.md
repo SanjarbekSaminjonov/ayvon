@@ -8,15 +8,19 @@ An *ayvon* is the open veranda of an Uzbek house, where everything you need is c
 **Collapsed**, it shows one thing at a time: the current song, a running timer, an event
 that starts within an hour, or the weather and system status.
 
-**Open** (hover over it, click it, or press `Ctrl`+`Alt`+`N`), it has six pages:
+**Open** (hover over it, click it, or press `Ctrl`+`Alt`+`N`), it has seven pages:
 
 - Music: controls for any MPRIS player
 - Shelf: drag files in, open or copy them, turn images into a PDF
+- Clipboard: the text, links, colours, images and files you copied lately, with search.
+  It is off until you turn it on. `Super`+`C` opens it, `Enter` copies the first match
 - Focus timer
 - Weather and air quality for the city you choose, in °C or °F
 - Calendar events
 - System status: processor, graphics cards, memory, battery, disk, network and
   the batteries of connected devices such as headphones and mice
+
+When headphones, a phone or the like connect, their name and battery are shown for a moment.
 
 The clock moves to the left side of the top bar to make room for the notch. It returns to
 its place when the extension is disabled or removed, and can be kept in the centre in the
@@ -30,7 +34,10 @@ settings.
 - **Updates**: once a day Ayvon asks GitHub for the latest release. This can be turned off.
 - **Cover art** is downloaded from the address given by the media player and kept in
   `~/.cache/ayvon` for a month.
-- **Clipboard**: files are copied only when you press the Copy button. It is never read.
+- **Clipboard**: it is read only after you turn the clipboard history on. What you copy is
+  then kept in memory until you log out or turn the history off, the last 40 items at most.
+  It is never written to disk or sent anywhere. What password managers mark as secret is left
+  out, but a password copied from elsewhere looks like any other text: remove it by hand.
 - The shelf remembers where files are. It never moves or changes them.
 
 ## Installing
@@ -125,8 +132,8 @@ Then do one of these, only this once:
 Raise `version-name` in `metadata.json`, commit it, then push a matching tag:
 
 ```sh
-git tag -a v1.5.0 -m "Ayvon 1.5.0"
-git push origin main v1.5.0
+git tag -a v1.6.0 -m "Ayvon 1.6.0"
+git push origin main v1.6.0
 ```
 
 GitHub Actions builds the `.zip` and publishes the release. Everyone with automatic updates

@@ -5,6 +5,15 @@
       <default><![CDATA[['<Control><Alt>n']]]></default>
       <summary>Shortcut to open or close the notch</summary>
     </key>
+    <key name="toggle-clipboard" type="as">
+      <default><![CDATA[['<Super>c']]]></default>
+      <summary>Shortcut to open or close the clipboard history</summary>
+    </key>
+    <key name="clipboard-history" type="b">
+      <default>false</default>
+      <summary>Remember what is copied</summary>
+      <description>Kept in memory only, until logging out. What password managers mark as secret is left out.</description>
+    </key>
     <key name="open-on-hover" type="b">
       <default>true</default>
       <summary>Open when the pointer is over the notch</summary>

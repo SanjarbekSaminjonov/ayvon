@@ -41,9 +41,15 @@ export default class AyvonPreferences extends ExtensionPreferences {
             _('It returns to the centre when this or the extension is turned off')));
         general.add(this._switchRow(settings, 'open-on-hover', _('Open on hover'),
             _('Otherwise the notch opens with a click')));
-        general.add(this._shortcutRow(settings, window));
+        general.add(this._shortcutRow(settings, window, 'toggle-notch', _('Keyboard shortcut')));
         general.add(this._transparencyRow(settings));
         page.add(general);
+
+        const clipboard = new Adw.PreferencesGroup({title: _('Clipboard')});
+        clipboard.add(this._switchRow(settings, 'clipboard-history', _('Remember what is copied'),
+            _('Only in memory, until you log out. What password managers mark as secret is left out.')));
+        clipboard.add(this._shortcutRow(settings, window, 'toggle-clipboard', _('Keyboard shortcut')));
+        page.add(clipboard);
 
         const weather = new Adw.PreferencesGroup({
             title: _('Weather'),
@@ -131,18 +137,18 @@ export default class AyvonPreferences extends ExtensionPreferences {
         return row;
     }
 
-    _shortcutRow(settings, window) {
-        const row = new Adw.ActionRow({title: _('Keyboard shortcut'), activatable: true});
+    _shortcutRow(settings, window, key, title) {
+        const row = new Adw.ActionRow({title, activatable: true});
         const label = new Gtk.ShortcutLabel({valign: Gtk.Align.CENTER, disabled_text: _('Off')});
-        const sync = () => (label.accelerator = settings.get_strv('toggle-notch')[0] ?? '');
-        settings.connect('changed::toggle-notch', sync);
+        const sync = () => (label.accelerator = settings.get_strv(key)[0] ?? '');
+        settings.connect(`changed::${key}`, sync);
         sync();
         row.add_suffix(label);
-        row.connect('activated', () => this._captureShortcut(settings, window));
+        row.connect('activated', () => this._captureShortcut(settings, window, key));
         return row;
     }
 
-    _captureShortcut(settings, window) {
+    _captureShortcut(settings, window, name) {
         const dialog = new Adw.AlertDialog({
             heading: _('Press the new shortcut'),
             body: _('Backspace turns the shortcut off'),
@@ -155,9 +161,9 @@ export default class AyvonPreferences extends ExtensionPreferences {
             if (!modifiers && key === Gdk.KEY_Escape)
                 return Gdk.EVENT_PROPAGATE;
             if (!modifiers && key === Gdk.KEY_BackSpace)
-                settings.set_strv('toggle-notch', []);
+                settings.set_strv(name, []);
             else if (modifiers & ~Gdk.ModifierType.SHIFT_MASK && Gtk.accelerator_valid(key, modifiers))
-                settings.set_strv('toggle-notch', [Gtk.accelerator_name(key, modifiers)]);
+                settings.set_strv(name, [Gtk.accelerator_name(key, modifiers)]);
             else
                 return Gdk.EVENT_STOP;
             dialog.close();

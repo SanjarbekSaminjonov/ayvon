@@ -405,3 +405,49 @@ msgstr "Yangilab bo'lmadi, internetni tekshiring"
 
 msgid "Turn Ayvon on to update it"
 msgstr "Yangilash uchun Ayvon'ni yoqing"
+
+msgid "Clipboard"
+msgstr "Bufer"
+
+msgid "Remove"
+msgstr "Olib tashlash"
+
+msgid "Image"
+msgstr "Rasm"
+
+msgid "%d h"
+msgstr "%d soat"
+
+msgid "Turn on"
+msgstr "Yoqish"
+
+msgid "Search what you copied"
+msgstr "Nusxalanganlardan qidirish"
+
+msgid "Clear the history"
+msgstr "Tarixni tozalash"
+
+msgid "Nothing found"
+msgstr "Hech narsa topilmadi"
+
+msgid "Copied"
+msgstr "Nusxalandi"
+
+msgid "Nothing copied yet"
+msgstr "Hali hech narsa nusxalanmagan"
+
+msgid "Keep what you copy at hand"
+msgstr "Nusxalaganlaringiz qo'l ostida tursin"
+
+msgid "Text, links, images and files will appear here"
+msgstr "Matn, havola, rasm va fayllar shu yerda chiqadi"
+
+msgid "Only in memory, until you log out. What password managers mark as secret is left out."
+msgstr "Faqat xotirada, tizimdan chiqquncha. Parol menejerlari maxfiy deb belgilagani saqlanmaydi."
+
+msgid "Remember what is copied"
+msgstr "Nusxalanganlarni eslab qolish"
+
+msgid "and %d more"
+msgid_plural "and %d more"
+msgstr[0] "yana %d ta"

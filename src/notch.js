@@ -12,6 +12,7 @@ import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
 import {DropWatcher} from './dropWatcher.js';
 import {CalendarPage, soonEvent} from './calendarPage.js';
+import {ClipboardPage} from './clipboardPage.js';
 import {FilesPage} from './filesPage.js';
 import {MusicPage} from './musicPage.js';
 import {StatsPage} from './statsPage.js';
@@ -36,12 +37,13 @@ const MUSIC_HOLD = 4000;
 const IDLE_INTERVAL = 3000;
 const FACE_TICKS = 3; // weather and system status take turns every 9 seconds
 const ALERT = '#ff7a5c';
-const SETTINGS_WIDTH = 44; // the button with the space before it, see the stylesheet
+const LEFT_TABS = 4; // the others and the settings button are on the right
 
 // Titles are translated when the notch is built
 const TABS = [
     ['music', 'Now playing', 'Music', 'music-note-symbolic', MusicPage],
     ['files', 'Shelf', 'Files', 'folder-symbolic', FilesPage],
+    ['clipboard', 'Clipboard', 'Clipboard', 'edit-paste-symbolic', ClipboardPage],
     ['timer', 'Timer', 'Timer', 'timer-symbolic', TimerPage],
     ['weather', 'Weather', 'Weather', 'weather-few-clouds-symbolic', WeatherPage],
     ['calendar', 'Calendar', 'Calendar', 'x-office-calendar-symbolic', CalendarPage],
@@ -75,7 +77,7 @@ function ear(left) {
 
 export const Notch = GObject.registerClass(
 class AyvonNotch extends St.Widget {
-    _init({settings, store, shelf, timer, media, covers, weather, openSettings}) {
+    _init({settings, store, shelf, timer, media, covers, weather, clipboard, openSettings}) {
         super._init({name: 'ayvonNotch', layout_manager: new Clutter.BinLayout()});
         this._settings = settings;
         this._shelf = shelf;
@@ -130,7 +132,7 @@ class AyvonNotch extends St.Widget {
         this._buildLive(covers);
         this._buildPeek();
         this._buildFull({
-            store, shelf, timer, media, covers, weather,
+            store, shelf, timer, media, covers, weather, clipboard,
             close: () => this.close(),
             openSettings,
             reopen: () => this.open('files', true),
@@ -256,6 +258,8 @@ class AyvonNotch extends St.Widget {
         this._peekText.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         this._peek.add_child(this._peekIcon);
         this._peek.add_child(this._peekText);
+        this._peekValue = label('', 'ayvon-peek-text');
+        this._peek.add_child(this._peekValue);
         this._centered(this._peek);
     }
 
@@ -272,7 +276,7 @@ class AyvonNotch extends St.Widget {
 
         const stack = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
         TABS.forEach(([name, , title, iconName, Page], i) => {
-            if (i === TABS.length / 2)
+            if (i === LEFT_TABS)
                 header.add_child(this._heading);
             this._tabButtons[name] = iconButton(iconName, 18, _(title), () => {
                 this._autoTab = false;
@@ -287,8 +291,6 @@ class AyvonNotch extends St.Widget {
             this.close();
             context.openSettings();
         }, 'ayvon-tab'));
-        // Back to the middle, from where the settings button has pushed it
-        this._heading.translation_x = SETTINGS_WIDTH / 2;
         this._full.add_child(header);
         this._full.add_child(stack);
         this._centered(this._full);
@@ -577,9 +579,11 @@ class AyvonNotch extends St.Widget {
     }
 
     /** Grows for a moment to show a short message. */
-    peek(iconName, text) {
+    peek(iconName, text, value = '') {
         this._peekIcon.gicon = themedIcon(iconName);
         this._peekText.text = text;
+        this._peekValue.text = value;
+        this._peekValue.visible = !!value;
         if (this._open)
             return;
         this._clearPeek();
@@ -653,15 +657,20 @@ class AyvonNotch extends St.Widget {
         this._resize();
     }
 
-    /** From the keyboard: opens and takes the focus, Esc closes. */
-    toggle() {
-        if (this._open) {
+    /**
+     * From the keyboard: opens and takes the focus, Esc closes.
+     *
+     * @param {string} [tab] - page to open, else the last one
+     */
+    toggle(tab = this._tab) {
+        if (this._open && tab === this._tab) {
             this.close();
             return;
         }
-        this.open(this._tab, true);
+        this.open(tab, true);
         this._takeGrab();
-        this._tabButtons[this._tab].grab_key_focus();
+        if (!this._pages[tab].takeFocus?.())
+            this._tabButtons[tab].grab_key_focus();
     }
 
     _onPress() {

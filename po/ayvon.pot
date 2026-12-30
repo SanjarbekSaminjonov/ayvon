@@ -408,3 +408,50 @@ msgstr ""
 
 msgid "Turn Ayvon on to update it"
 msgstr ""
+
+msgid "Clipboard"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "Image"
+msgstr ""
+
+msgid "%d h"
+msgstr ""
+
+msgid "Turn on"
+msgstr ""
+
+msgid "Search what you copied"
+msgstr ""
+
+msgid "Clear the history"
+msgstr ""
+
+msgid "Nothing found"
+msgstr ""
+
+msgid "Copied"
+msgstr ""
+
+msgid "Nothing copied yet"
+msgstr ""
+
+msgid "Keep what you copy at hand"
+msgstr ""
+
+msgid "Text, links, images and files will appear here"
+msgstr ""
+
+msgid "Only in memory, until you log out. What password managers mark as secret is left out."
+msgstr ""
+
+msgid "Remember what is copied"
+msgstr ""
+
+msgid "and %d more"
+msgid_plural "and %d more"
+msgstr[0] ""
+msgstr[1] ""

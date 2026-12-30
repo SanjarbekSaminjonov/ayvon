@@ -97,6 +97,23 @@
 .ayvon-event { spacing: 18px; }
 .ayvon-event-text { spacing: 3px; max-width: 360px; }
 
+/* --- Clipboard --- */
+.ayvon-clips { padding: 6px 4px 0 4px; spacing: 10px; }
+.ayvon-clip-scroll { -st-hfade-offset: 28px; }
+.ayvon-clip-cards { spacing: 10px; }
+.ayvon-clip { width: 146px; border-radius: 16px; background-color: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.06); transition-duration: 120ms; }
+.ayvon-clip:hover { background-color: rgba(255, 255, 255, 0.13); }
+.ayvon-clip:focus { border-color: #ed7248; border-color: st-lighten(-st-accent-color, 15%); background-color: rgba(255, 255, 255, 0.13); }
+.ayvon-clip-box { padding: 11px 12px 9px 12px; spacing: 4px; }
+.ayvon-clip-hint { max-width: 400px; text-align: center; }
+.ayvon-clip-title { font-size: 10.5pt; font-weight: 600; }
+.ayvon-clip-text { font-size: 9.5pt; color: rgba(255, 255, 255, 0.82); }
+.ayvon-clip-color { font-size: 13pt; font-weight: 700; }
+.ayvon-clip-footer { spacing: 5px; font-size: 8.5pt; color: rgba(255, 255, 255, 0.45); }
+.ayvon-clip-color .ayvon-clip-footer { color: inherit; }
+.ayvon-clip-remove { width: 22px; height: 22px; margin: 6px; border-radius: 11px; color: #ffffff; background-color: rgba(0, 0, 0, 0.62); }
+.ayvon-clip-remove:hover { background-color: #c01c28; }
+
 /* --- System status --- */
 .ayvon-stat { spacing: 1px; }
 .ayvon-stat-value { font-size: 19pt; font-weight: 600; font-feature-settings: "tnum"; }

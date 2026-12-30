@@ -4,7 +4,9 @@ import Shell from 'gi://Shell';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {ClipboardHistory} from './clipboard.js';
 import {ClockMover} from './clock.js';
+import {DeviceWatcher} from './devices.js';
 import {FocusTimer} from './focusTimer.js';
 import {CoverCache, Media} from './mpris.js';
 import {Notch} from './notch.js';
@@ -27,6 +29,7 @@ export class Ayvon {
         this._media = new Media();
         this._covers = new CoverCache();
         this._weather = new Weather(this._store, this._settings);
+        this._clipboard = new ClipboardHistory(this._settings);
         this._notch = new Notch({
             settings: this._settings,
             store: this._store,
@@ -35,14 +38,15 @@ export class Ayvon {
             media: this._media,
             covers: this._covers,
             weather: this._weather,
+            clipboard: this._clipboard,
             openSettings: () => extension.openPreferences(),
         });
         this._clock = new ClockMover(this._settings);
+        this._devices = new DeviceWatcher(({icon, name, percent}) =>
+            this._notch.peek(icon, name, percent ? `${percent}%` : ''));
 
-        Main.wm.addKeybinding('toggle-notch', this._settings,
-            Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
-            Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW | Shell.ActionMode.POPUP,
-            () => this._notch.toggle());
+        this._addShortcut('toggle-notch', () => this._notch.toggle());
+        this._addShortcut('toggle-clipboard', () => this._notch.toggle('clipboard'));
 
         this._updater = new Updater({
             extension, version,
@@ -56,12 +60,20 @@ export class Ayvon {
             this._notch.peek('emblem-ok-symbolic', _('Ayvon was updated to %s').format(version));
     }
 
+    _addShortcut(name, handler) {
+        Main.wm.addKeybinding(name, this._settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
+            Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW | Shell.ActionMode.POPUP, handler);
+    }
+
     destroy() {
         Main.wm.removeKeybinding('toggle-notch');
+        Main.wm.removeKeybinding('toggle-clipboard');
 
         this._updater.destroy();
+        this._devices.destroy();
         this._clock.destroy();
         this._notch.destroy();
+        this._clipboard.destroy();
         this._weather.destroy();
         this._covers.destroy();
         this._media.destroy();
