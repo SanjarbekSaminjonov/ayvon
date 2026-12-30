@@ -381,3 +381,27 @@ msgstr "Uyquda"
 
 msgid "Settings"
 msgstr "Sozlamalar"
+
+msgid "Version %s"
+msgstr "%s versiya"
+
+msgid "Update now"
+msgstr "Hozir yangilash"
+
+msgid "Looking for a new version…"
+msgstr "Yangi versiya qidirilmoqda…"
+
+msgid "This is the latest version"
+msgstr "Bu eng so'nggi versiya"
+
+msgid "Updated"
+msgstr "Yangilandi"
+
+msgid "Version %s does not support your GNOME Shell"
+msgstr "%s versiya sizdagi GNOME Shell bilan ishlamaydi"
+
+msgid "Could not update, check the internet connection"
+msgstr "Yangilab bo'lmadi, internetni tekshiring"
+
+msgid "Turn Ayvon on to update it"
+msgstr "Yangilash uchun Ayvon'ni yoqing"

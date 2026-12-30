@@ -22,12 +22,15 @@ jobs:
           fi
 
       - name: Build
-        run: python3 build.py
+        run: |
+          python3 build.py
+          cd dist && sha256sum *.zip > SHA256SUMS
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        # Installed copies read metadata.json to see whether they can update
+        # Installed copies read metadata.json to see whether they can update, and SHA256SUMS
+        # to check the archive. Up to 1.3.0 they look them up through the API.
         run: >
-          gh release create "$GITHUB_REF_NAME" dist/*.zip metadata.json
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS metadata.json
           --verify-tag --title "Ayvon ${GITHUB_REF_NAME#v}" --generate-notes

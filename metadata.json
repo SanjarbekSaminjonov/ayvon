@@ -1,7 +1,7 @@
 {
   "uuid": "ayvon@sanjarbeksaminjonov.github.io",
   "name": "Ayvon",
-  "version-name": "1.3.0",
+  "version-name": "1.4.0",
   "description": "A notch at the top of the screen that keeps small everyday things within reach. Collapsed, it shows the current song, a running timer, the next event, or the weather and system status. Hover over it or press Ctrl+Alt+N to open it.\n\n* Music: controls for any MPRIS player\n* Shelf: drag files in, open or copy them, turn images into a PDF\n* Focus timer, calendar events, weather and air quality, system status\n\nThe clock moves to the left side of the top bar to make room, and returns to its place when the extension is turned off. This can be changed in the settings.\n\nClipboard: files are copied to the clipboard only when you press the Copy button. The clipboard is never read.\n\nNetwork: the approximate location of the chosen city (about 1 km) is sent to Open-Meteo.com to get the weather; this can be turned off. What you type when searching for a city is sent there too. Cover art is downloaded from the address given by the media player. New versions are downloaded from GitHub; this can be turned off.",
   "shell-version": ["46", "50"],
   "url": "https://github.com/SanjarbekSaminjonov/ayvon",

@@ -3,10 +3,11 @@ import GLib from 'gi://GLib';
 
 import {PACKAGE_VERSION} from 'resource:///org/gnome/shell/misc/config.js';
 
-import {createSession, fetchBytes, fetchJson} from './net.js';
+import {createSession, fetchBytes, fetchJson, fetchText} from './net.js';
 
-const LATEST = 'https://api.github.com/repos/SanjarbekSaminjonov/ayvon/releases/latest';
-const DOWNLOADS = 'https://github.com/SanjarbekSaminjonov/ayvon/releases/download/';
+// Plain downloads: api.github.com only takes 60 requests an hour from one address, which
+// everybody in the same network shares
+const RELEASES = 'https://github.com/SanjarbekSaminjonov/ayvon/releases';
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -43,8 +44,12 @@ async function run(...argv) {
 /**
  * Installs new releases from GitHub once a day, then restarts the extension.
  *
- * An archive is only installed if its checksum is the one GitHub gives for it, and if
- * it says that it works with this version of GNOME Shell.
+ * An archive is only installed if its checksum is the one published with it, and if the
+ * release says that it works with this version of GNOME Shell.
+ *
+ * The settings window runs in another process. It asks for an update by writing
+ * "requested:<time>" to the update-status key, and the answer is written there as well:
+ * "checking", "latest", "installed:<version>", "unsupported:<version>" or "failed".
  */
 export class Updater {
     constructor({extension, version, store, settings, isBusy}) {
@@ -55,19 +60,26 @@ export class Updater {
         this._isBusy = isBusy;
         this._session = createSession();
         this._timeoutId = 0;
-        // Turning the setting on is also the way to look for updates right away
-        settings.connectObject('changed::auto-update', () => {
-            store.data.checkedAt = 0;
-            this._schedule(1);
-        }, this);
+        settings.connectObject(
+            'changed::auto-update', () => this._schedule(FIRST_LOOK),
+            'changed::update-status', () => this._onRequest(), this);
         this._schedule(FIRST_LOOK);
+    }
+
+    _onRequest() {
+        if (!this._settings.get_string('update-status').startsWith('requested:'))
+            return;
+        this._asked = true;
+        this._settings.set_string('update-status', 'checking');
+        this._look().catch(logError);
     }
 
     _schedule(seconds) {
         if (this._timeoutId)
             GLib.source_remove(this._timeoutId);
         this._timeoutId = 0;
-        if (!this._settings.get_boolean('auto-update'))
+        // What was installed by hand still has to be started
+        if (!this._installed && !this._settings.get_boolean('auto-update'))
             return;
         this._timeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, seconds, () => {
             this._timeoutId = 0;
@@ -78,63 +90,64 @@ export class Updater {
 
     async _look() {
         if (this._looking)
-            return;
+            return; // the answer will be written when it has finished
         this._looking = true;
-        let next = HOUR;
+        let next = HOUR, status;
         try {
             const age = Date.now() - this._store.data.checkedAt;
-            if (this._installed || age < 0 || age >= DAY * 1000) {
-                this._installed ||= await this._update();
+            if (!this._installed && (this._asked || age < 0 || age >= DAY * 1000)) {
+                status = await this._update();
                 if (this._destroyed)
                     return;
-                if (this._installed && !this._isBusy()) {
-                    this._extension.restart();
-                    return;
-                }
-                if (this._installed) {
-                    next = BUSY_LOOK;
-                } else {
-                    this._store.data.checkedAt = Date.now();
-                    this._store.save();
-                }
+                this._store.data.checkedAt = Date.now();
+                this._store.save();
             }
         } catch (e) {
             if (this._destroyed)
                 return;
+            status = 'failed';
             console.warn(`Ayvon: could not update: ${e.message}`);
         } finally {
             this._looking = false;
         }
+        if (this._asked)
+            this._settings.set_string('update-status', status ?? `installed:${this._installed}`);
+        this._asked = false;
+
+        if (this._installed) {
+            if (!this._isBusy()) {
+                this._extension.restart();
+                return;
+            }
+            next = BUSY_LOOK;
+        }
         this._schedule(next);
     }
 
-    /** @returns {Promise<boolean>} whether a newer version was installed */
+    /** @returns {Promise<string>} the outcome, as written to the update-status key */
     async _update() {
-        const release = await fetchJson(this._session, LATEST);
-        const version = release.tag_name.replace(/^v/, '');
-        if (!/^\d+(\.\d+)*$/.test(version) || !isNewer(version, this._version))
-            return false;
-
-        const asset = name => {
-            const found = release.assets.find(file => file.name === name);
-            if (!found?.browser_download_url.startsWith(DOWNLOADS))
-                throw new Error(`release ${version} has no ${name}`);
-            return found;
-        };
-        const metadata = await fetchJson(this._session, asset('metadata.json').browser_download_url);
+        const metadata = await fetchJson(this._session, `${RELEASES}/latest/download/metadata.json`);
+        const version = metadata['version-name'];
+        if (!/^\d+(\.\d+)*$/.test(version))
+            throw new Error('the latest release has no valid version');
+        if (!isNewer(version, this._version))
+            return 'latest';
         const [major] = PACKAGE_VERSION.split('.');
         if (!metadata['shell-version'].includes(major)) {
             console.log(`Ayvon: ${version} does not support GNOME Shell ${major}, not updating`);
-            return false;
+            return `unsupported:${version}`;
         }
 
-        const {name, digest, browser_download_url: url} = asset(`${this._extension.uuid}.shell-extension.zip`);
-        const bytes = await fetchBytes(this._session, url);
+        // By version, in case another release comes out meanwhile
+        const files = `${RELEASES}/download/v${version}`;
+        const name = `${this._extension.uuid}.shell-extension.zip`;
+        const sums = await fetchText(this._session, `${files}/SHA256SUMS`);
+        const bytes = await fetchBytes(this._session, `${files}/${name}`);
         const checksum = GLib.compute_checksum_for_bytes(GLib.ChecksumType.SHA256, bytes);
-        if (digest !== `sha256:${checksum}`)
+        if (!sums.split('\n').includes(`${checksum}  ${name}`))
             throw new Error(`the archive of ${version} does not match its checksum`);
         if (this._destroyed)
-            return false;
+            return 'failed';
 
         const dir = GLib.Dir.make_tmp('ayvon-XXXXXX');
         const archive = GLib.build_filenamev([dir, name]);
@@ -146,7 +159,8 @@ export class Updater {
             GLib.rmdir(dir);
         }
         console.log(`Ayvon: ${version} is installed`);
-        return true;
+        this._installed = version;
+        return `installed:${version}`;
     }
 
     destroy() {

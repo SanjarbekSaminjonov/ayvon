@@ -57,6 +57,7 @@ export default class AyvonPreferences extends ExtensionPreferences {
         const updates = new Adw.PreferencesGroup({title: _('Updates')});
         updates.add(this._switchRow(settings, 'auto-update', _('Update automatically'),
             _('Looks for a new version on GitHub once a day and installs it')));
+        updates.add(this._updateRow(settings, window));
         page.add(updates);
 
         window.add(page);
@@ -65,6 +66,48 @@ export default class AyvonPreferences extends ExtensionPreferences {
     _switchRow(settings, key, title, subtitle) {
         const row = new Adw.SwitchRow({title, subtitle});
         settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+        return row;
+    }
+
+    /** The extension does the work, see src/updater.js for what is written to the key. */
+    _updateRow(settings, window) {
+        const title = version => _('Version %s').replace('%s', version);
+        const row = new Adw.ActionRow({title: title(this.metadata['version-name'])});
+        const button = new Gtk.Button({label: _('Update now'), valign: Gtk.Align.CENTER});
+        row.add_suffix(button);
+
+        let timeoutId = 0;
+        const stopWaiting = () => {
+            if (timeoutId)
+                GLib.source_remove(timeoutId);
+            timeoutId = 0;
+        };
+        button.connect('clicked', () => {
+            settings.set_string('update-status', `requested:${Date.now()}`);
+            timeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 3, () => {
+                timeoutId = 0;
+                row.subtitle = _('Turn Ayvon on to update it');
+                button.sensitive = true;
+                return GLib.SOURCE_REMOVE;
+            });
+        });
+        settings.connect('changed::update-status', () => {
+            const [status, version] = settings.get_string('update-status').split(':');
+            button.sensitive = !['requested', 'checking'].includes(status);
+            if (status !== 'requested')
+                stopWaiting();
+            if (status === 'installed')
+                row.title = title(version);
+            row.subtitle = {
+                requested: _('Looking for a new version…'),
+                checking: _('Looking for a new version…'),
+                latest: _('This is the latest version'),
+                installed: _('Updated'),
+                unsupported: _('Version %s does not support your GNOME Shell').replace('%s', version),
+                failed: _('Could not update, check the internet connection'),
+            }[status] ?? '';
+        });
+        window.connect('close-request', stopWaiting);
         return row;
     }
 

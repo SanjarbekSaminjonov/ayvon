@@ -102,8 +102,12 @@
 .ayvon-stat-value { font-size: 19pt; font-weight: 600; font-feature-settings: "tnum"; }
 .ayvon-stats-narrow .ayvon-stat-value { font-size: 15pt; }
 .ayvon-gpus { spacing: 22px; }
+.ayvon-devices { spacing: 22px; height: 24px; }
+.ayvon-device { spacing: 7px; }
+.ayvon-device-name { max-width: 160px; }
+.ayvon-low { color: #ff7a5c; }
 .ayvon-gpu { spacing: 6px; }
-.ayvon-gpu-value { font-weight: 600; font-feature-settings: "tnum"; }
+.ayvon-small-value { font-weight: 600; font-feature-settings: "tnum"; }
 .ayvon-net { font-feature-settings: "tnum"; }
 
 /* --- Weather --- */

@@ -15,7 +15,8 @@ that starts within an hour, or the weather and system status.
 - Focus timer
 - Weather and air quality for the city you choose, in °C or °F
 - Calendar events
-- System status: processor, graphics cards, memory, battery, disk and network
+- System status: processor, graphics cards, memory, battery, disk, network and
+  the batteries of connected devices such as headphones and mice
 
 The clock moves to the left side of the top bar to make room for the notch. It returns to
 its place when the extension is disabled or removed, and can be kept in the centre in the
@@ -75,9 +76,10 @@ Manager) shows the old number until you next log in, but the new version is runn
 
 Nothing to do: once a day Ayvon looks for a new release on GitHub, installs it and starts it
 right away, without logging out. It first checks that the release supports your GNOME Shell
-and that the download has the checksum given by GitHub.
+and that the download has the checksum published with it.
 
-To look for a new version now, turn *Update automatically* off and on again in the settings.
+To update right away, press *Update now* in the settings (1.4.0 and later). This also works
+when automatic updates are turned off.
 
 ### By hand (1.2.0 and later)
 
@@ -123,8 +125,8 @@ Then do one of these, only this once:
 Raise `version-name` in `metadata.json`, commit it, then push a matching tag:
 
 ```sh
-git tag -a v1.4.0 -m "Ayvon 1.4.0"
-git push origin main v1.4.0
+git tag -a v1.5.0 -m "Ayvon 1.5.0"
+git push origin main v1.5.0
 ```
 
 GitHub Actions builds the `.zip` and publishes the release. Everyone with automatic updates

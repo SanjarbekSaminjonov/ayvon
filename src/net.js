@@ -24,7 +24,11 @@ export async function fetchBytes(session, url) {
     return bytes;
 }
 
-export async function fetchJson(session, url) {
+export async function fetchText(session, url) {
     const bytes = await fetchBytes(session, url);
-    return JSON.parse(new TextDecoder().decode(bytes.get_data()));
+    return new TextDecoder().decode(bytes.get_data());
+}
+
+export async function fetchJson(session, url) {
+    return JSON.parse(await fetchText(session, url));
 }

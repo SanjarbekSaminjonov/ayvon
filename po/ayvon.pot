@@ -384,3 +384,27 @@ msgstr ""
 
 msgid "Settings"
 msgstr ""
+
+msgid "Version %s"
+msgstr ""
+
+msgid "Update now"
+msgstr ""
+
+msgid "Looking for a new version…"
+msgstr ""
+
+msgid "This is the latest version"
+msgstr ""
+
+msgid "Updated"
+msgstr ""
+
+msgid "Version %s does not support your GNOME Shell"
+msgstr ""
+
+msgid "Could not update, check the internet connection"
+msgstr ""
+
+msgid "Turn Ayvon on to update it"
+msgstr ""

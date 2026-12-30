@@ -1,16 +1,21 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {connectedDevices} from './devices.js';
 import {GpuMeter} from './gpu.js';
 import {CpuMeter, memory, read, Sensors} from './sensors.js';
-import {CENTER, column, label, makeVertical, row} from './ui.js';
+import {CENTER, column, icon, label, makeVertical, row} from './ui.js';
 
 const INTERVAL = 1500;
 const HISTORY = 60;
+const DEVICES_EVERY = 4; // updates: batteries change slowly
+const MAX_NAMED = 2; // more devices only fit without their names
+const LOW = 15; // percent
 const MAX_WARM = 3; // with more graphics cards there is no room for their temperatures
 
 /** "12% · 45°", without what is unknown. */
@@ -40,7 +45,12 @@ class AyvonStatsPage extends St.BoxLayout {
         this._history = [];
         this._timeoutId = 0;
 
-        this.add_child(label(_('This computer'), 'ayvon-title', {x_align: CENTER}));
+        this._title = label(_('This computer'), 'ayvon-title', {x_align: CENTER});
+        this.add_child(this._title);
+        // Takes the place of the title
+        this._devices = row('ayvon-devices', {x_align: CENTER, visible: false});
+        this.add_child(this._devices);
+        this._cancellable = new Gio.Cancellable();
 
         const values = row(null, {x_expand: true, y_expand: true, y_align: CENTER});
         const stat = name => {
@@ -75,6 +85,7 @@ class AyvonStatsPage extends St.BoxLayout {
         this.connect('destroy', () => {
             this._stop();
             this._gpus.destroy();
+            this._cancellable.cancel();
         });
     }
 
@@ -83,7 +94,7 @@ class AyvonStatsPage extends St.BoxLayout {
         for (const name of names) {
             const box = row('ayvon-gpu');
             box.add_child(label(name, 'ayvon-dim', {y_align: CENTER}));
-            const value = label('–', 'ayvon-gpu-value', {y_align: CENTER});
+            const value = label('–', 'ayvon-small-value', {y_align: CENTER});
             box.add_child(value);
             line.add_child(box);
             this._gpuValues.push(value);
@@ -101,6 +112,7 @@ class AyvonStatsPage extends St.BoxLayout {
         // Readings from the last time the page was open are out of date
         this._meter.reset();
         this._gpus.reset();
+        this._updates = 0;
         this._lastNet = null;
         this._update();
         this._timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => {
@@ -149,10 +161,37 @@ class AyvonStatsPage extends St.BoxLayout {
         this._lastNet = {rx, tx, now};
 
         this._updateDisk();
-        this._updateGpus().catch(e => {
+        const report = e => {
             if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
                 logError(e);
+        };
+        this._updateGpus().catch(report);
+        if (this._updates++ % DEVICES_EVERY === 0)
+            this._updateDevices().catch(report);
+    }
+
+    async _updateDevices() {
+        const devices = await connectedDevices(this._cancellable).catch(e => {
+            if (this._cancellable.is_cancelled())
+                throw e;
+            return []; // UPower is not running
         });
+        if (this._cancellable.is_cancelled())
+            return;
+        this._devices.destroy_all_children();
+        for (const {name, icon: iconName, percent} of devices) {
+            const box = row('ayvon-device', {accessible_name: name});
+            box.add_child(icon(iconName, 16, {style_class: 'ayvon-dim'}));
+            if (name && devices.length <= MAX_NAMED) {
+                const text = label(name, `ayvon-dim ${devices.length === 1 ? '' : 'ayvon-device-name'}`);
+                text.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+                box.add_child(text);
+            }
+            box.add_child(label(`${percent}%`, percent <= LOW ? 'ayvon-small-value ayvon-low' : 'ayvon-small-value'));
+            this._devices.add_child(box);
+        }
+        this._devices.visible = devices.length > 0;
+        this._title.visible = !devices.length;
     }
 
     async _updateGpus() {
